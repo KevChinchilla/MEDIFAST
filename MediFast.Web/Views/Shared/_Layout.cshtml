@@ -1,0 +1,132 @@
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var session = HttpContextAccessor.HttpContext?.Session;
+    var nombre = session?.GetString("Nombre");
+    var roles = session?.GetString("Roles") ?? "";
+    var expira = DateTimeOffset.TryParse(session?.GetString("TokenExpiraUtc"), out var exp) && exp > DateTimeOffset.UtcNow;
+    var autenticado = !string.IsNullOrWhiteSpace(nombre)
+        && !string.IsNullOrWhiteSpace(HttpContextAccessor.HttpContext?.Request.Cookies["MediFastToken"])
+        && expira;
+    var esPaciente = autenticado && roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains("Paciente", StringComparer.OrdinalIgnoreCase);
+    var esAdmin = autenticado && roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains("Administrador", StringComparer.OrdinalIgnoreCase);
+    var esMedico = autenticado && roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains("Medico", StringComparer.OrdinalIgnoreCase);
+    var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var accionActual = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var inicial = !string.IsNullOrWhiteSpace(nombre) ? nombre.Trim()[0].ToString().ToUpperInvariant() : "M";
+    var textoAmpliado = autenticado && session?.GetString("TextoAmpliado") == "1";
+    var sesionExpira = autenticado ? session?.GetString("TokenExpiraUtc") : null;
+    bool Activo(string controlador, params string[] acciones) =>
+        controladorActual == controlador && (acciones.Length == 0 || acciones.Contains(accionActual));
+}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>@ViewData["Title"] - MediFast</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(textoAmpliado ? "mf-texto-ampliado" : "")" data-sesion-expira="@sesionExpira">
+<form id="mfAntiforgery" class="d-none" aria-hidden="true">@Html.AntiForgeryToken()</form>
+<a href="#contenido" class="skip-link">Saltar al contenido</a>
+<div class="mf-app @(autenticado ? "with-sidebar" : "no-sidebar")">
+    @if (autenticado)
+    {
+        <aside class="mf-sidebar" id="mfSidebar" aria-label="Menú principal">
+            <div class="mf-sidebar-brand"><a class="mf-brand" asp-controller="Home" asp-action="Index"><span class="mf-brand-symbol" aria-hidden="true">+</span>MediFast</a></div>
+            <nav class="mf-sidebar-inner" aria-label="Módulos del sistema">
+                <div class="mf-sidebar-label">Principal</div>
+                <a class="mf-sidebar-link @(controladorActual == "Home" && accionActual == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index"><span class="mf-sidebar-icon" aria-hidden="true">⌂</span>Inicio</a>
+                <div class="mf-sidebar-label">Explorar</div>
+                <a class="mf-sidebar-link @(controladorActual == "Catalogos" && accionActual == "Servicios" ? "active" : "")" asp-controller="Catalogos" asp-action="Servicios"><span class="mf-sidebar-icon" aria-hidden="true">✚</span>Servicios</a>
+                <a class="mf-sidebar-link @(controladorActual == "Catalogos" && accionActual == "Paquetes" ? "active" : "")" asp-controller="Catalogos" asp-action="Paquetes"><span class="mf-sidebar-icon" aria-hidden="true">▤</span>Paquetes</a>
+                <a class="mf-sidebar-link @(controladorActual == "Catalogos" && accionActual == "Clinicas" ? "active" : "")" asp-controller="Catalogos" asp-action="Clinicas"><span class="mf-sidebar-icon" aria-hidden="true">⌘</span>Clínicas</a>
+                <a class="mf-sidebar-link @(controladorActual == "Catalogos" && accionActual == "Medicos" ? "active" : "")" asp-controller="Catalogos" asp-action="Medicos"><span class="mf-sidebar-icon" aria-hidden="true">♙</span>Médicos</a>
+                @if (esPaciente)
+                {
+                    <div class="mf-sidebar-label">Mi salud</div>
+                    <a class="mf-sidebar-link @(Activo("Citas", "Index", "Detalle") ? "active" : "")" asp-controller="Citas" asp-action="Index"><span class="mf-sidebar-icon" aria-hidden="true">▧</span>Mis citas</a>
+                    <a class="mf-sidebar-link @(controladorActual == "Citas" && accionActual == "Calendario" ? "active" : "")" asp-controller="Citas" asp-action="Calendario"><span class="mf-sidebar-icon" aria-hidden="true">▦</span>Calendario</a>
+                    <a class="mf-sidebar-link @(controladorActual == "Citas" && (accionActual == "Agendar" || accionActual == "Reprogramar") ? "active" : "")" asp-controller="Citas" asp-action="Agendar"><span class="mf-sidebar-icon" aria-hidden="true">＋</span>Agendar cita</a>
+                }
+                @if (esMedico)
+                {
+                    <div class="mf-sidebar-label">Mi consulta</div>
+                    <a class="mf-sidebar-link @(Activo("Medico", "Index") ? "active" : "")" asp-controller="Medico" asp-action="Index"><span class="mf-sidebar-icon" aria-hidden="true">♡</span>Panel del médico</a>
+                    <a class="mf-sidebar-link @(Activo("Medico", "Agenda") ? "active" : "")" asp-controller="Medico" asp-action="Agenda"><span class="mf-sidebar-icon" aria-hidden="true">▧</span>Mi agenda</a>
+                    <a class="mf-sidebar-link @(Activo("Medico", "Semana") ? "active" : "")" asp-controller="Medico" asp-action="Semana"><span class="mf-sidebar-icon" aria-hidden="true">▦</span>Mi semana</a>
+                    <a class="mf-sidebar-link @(Activo("Medico", "Bloqueos") ? "active" : "")" asp-controller="Medico" asp-action="Bloqueos"><span class="mf-sidebar-icon" aria-hidden="true">⊘</span>Bloqueos</a>
+                }
+                @if (esAdmin)
+                {
+                    <div class="mf-sidebar-label">Administración</div>
+                    <a class="mf-sidebar-link @(controladorActual == "Admin" && accionActual == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index"><span class="mf-sidebar-icon" aria-hidden="true">▥</span>Panel general</a>
+                    <a class="mf-sidebar-link @(Activo("Admin", "Citas", "DetalleCita") ? "active" : "")" asp-controller="Admin" asp-action="Citas"><span class="mf-sidebar-icon" aria-hidden="true">▧</span>Citas</a>
+                    <a class="mf-sidebar-link @(Activo("Admin", "Usuarios") ? "active" : "")" asp-controller="Admin" asp-action="Usuarios"><span class="mf-sidebar-icon" aria-hidden="true">♧</span>Usuarios</a>
+                    <div class="mf-sidebar-label">Catálogos</div>
+                    <a class="mf-sidebar-link @(Activo("AdminCatalogos", "Medicos") ? "active" : "")" asp-controller="AdminCatalogos" asp-action="Medicos"><span class="mf-sidebar-icon" aria-hidden="true">♙</span>Médicos</a>
+                    <a class="mf-sidebar-link @(Activo("AdminCatalogos", "Especialidades") ? "active" : "")" asp-controller="AdminCatalogos" asp-action="Especialidades"><span class="mf-sidebar-icon" aria-hidden="true">✦</span>Especialidades</a>
+                    <a class="mf-sidebar-link @(Activo("AdminCatalogos", "Clinicas") ? "active" : "")" asp-controller="AdminCatalogos" asp-action="Clinicas"><span class="mf-sidebar-icon" aria-hidden="true">⌘</span>Clínicas</a>
+                    <a class="mf-sidebar-link @(Activo("AdminCatalogos", "Servicios") ? "active" : "")" asp-controller="AdminCatalogos" asp-action="Servicios"><span class="mf-sidebar-icon" aria-hidden="true">✚</span>Servicios</a>
+                    <a class="mf-sidebar-link @(Activo("AdminCatalogos", "Paquetes") ? "active" : "")" asp-controller="AdminCatalogos" asp-action="Paquetes"><span class="mf-sidebar-icon" aria-hidden="true">▤</span>Paquetes</a>
+                    <a class="mf-sidebar-link @(Activo("AdminCatalogos", "Horarios") ? "active" : "")" asp-controller="AdminCatalogos" asp-action="Horarios"><span class="mf-sidebar-icon" aria-hidden="true">◷</span>Horarios</a>
+                    <a class="mf-sidebar-link @(Activo("Admin", "Auditoria") ? "active" : "")" asp-controller="Admin" asp-action="Auditoria"><span class="mf-sidebar-icon" aria-hidden="true">≡</span>Auditoría</a>
+                }
+                <div class="mf-sidebar-label">Cuenta y soporte</div>
+                <a class="mf-sidebar-link @(controladorActual == "Cuenta" && accionActual == "Perfil" ? "active" : "")" asp-controller="Cuenta" asp-action="Perfil"><span class="mf-sidebar-icon" aria-hidden="true">○</span>Mi perfil</a>
+                <a class="mf-sidebar-link @(controladorActual == "Home" && accionActual == "Ayuda" ? "active" : "")" asp-controller="Home" asp-action="Ayuda"><span class="mf-sidebar-icon" aria-hidden="true">?</span>Ayuda</a>
+            </nav>
+            <div class="mf-sidebar-foot">MediFast · Versión final<br />Programación Avanzada en Web</div>
+        </aside>
+        <div class="mf-backdrop" id="mfBackdrop" aria-hidden="true"></div>
+    }
+    <div class="mf-main-shell">
+        <header class="mf-topbar">
+            @if (autenticado)
+            {
+                <button class="mf-icon-button mf-menu-toggle" id="mfMenuToggle" type="button" aria-label="Abrir menú" aria-controls="mfSidebar" aria-expanded="false">☰</button>
+                <a class="mf-brand d-lg-none" asp-controller="Home" asp-action="Index"><span class="mf-brand-symbol" aria-hidden="true">+</span>MediFast</a>
+                <span class="mf-header-heading d-none d-lg-inline">@ViewData["Title"]</span>
+            }
+            else
+            {
+                <a class="mf-brand" asp-controller="Home" asp-action="Index"><span class="mf-brand-symbol" aria-hidden="true">+</span>MediFast</a>
+                <nav class="mf-guest-links" aria-label="Navegación pública">
+                    <a class="mf-guest-link @(controladorActual == "Catalogos" && accionActual == "Servicios" ? "active" : "")" asp-controller="Catalogos" asp-action="Servicios">Servicios</a>
+                    <a class="mf-guest-link @(controladorActual == "Catalogos" && accionActual == "Paquetes" ? "active" : "")" asp-controller="Catalogos" asp-action="Paquetes">Paquetes</a>
+                    <a class="mf-guest-link @(controladorActual == "Catalogos" && accionActual == "Clinicas" ? "active" : "")" asp-controller="Catalogos" asp-action="Clinicas">Clínicas</a>
+                    <a class="mf-guest-link @(controladorActual == "Catalogos" && accionActual == "Medicos" ? "active" : "")" asp-controller="Catalogos" asp-action="Medicos">Médicos</a>
+                </nav>
+            }
+            <div class="mf-topbar-actions">
+                <button id="mfThemeToggle" class="mf-icon-button" type="button" aria-label="Activar modo oscuro" title="Cambiar tema">☾</button>
+                @if (autenticado)
+                {
+                    <a class="mf-profile-link" asp-controller="Cuenta" asp-action="Perfil"><span class="mf-avatar" aria-hidden="true">@inicial</span><span class="mf-profile-name">@nombre</span></a>
+                    <form asp-controller="Cuenta" asp-action="Logout" method="post" class="m-0"><button class="btn btn-outline-secondary btn-sm" type="submit">Salir</button></form>
+                }
+                else
+                {
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a>
+                    <a class="btn btn-primary btn-sm" asp-controller="Cuenta" asp-action="Registro">Crear cuenta</a>
+                }
+            </div>
+        </header>
+        <main class="mf-content" id="contenido" tabindex="-1">
+            <div class="mf-page-container">
+                <partial name="_Mensajes" />
+                @RenderBody()
+            </div>
+        </main>
+        <footer class="mf-footer"><div class="mf-footer-inner"><span class="d-inline-flex align-items-center gap-1">@Iconos.Corazon("mf-icono-footer mf-latir") © 2026 MediFast · Proyecto académico</span><span><a asp-controller="Home" asp-action="Acerca">Sobre MediFast</a> · <a asp-controller="Home" asp-action="Ayuda">Ayuda</a></span></div></footer>
+    </div>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/animaciones.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

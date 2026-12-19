@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>@ViewData["Title"] - MediFast</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <form id="mfAntiforgery" class="d-none" aria-hidden="true">@Html.AntiForgeryToken()</form>
+    <a class="skip-link" href="#autenticacion">Saltar al contenido</a>
+    <div class="mf-auth-layout">
+        <div class="mf-auth-main">
+            <div class="mf-auth-brand"><a class="mf-brand" asp-controller="Home" asp-action="Index"><span class="mf-brand-symbol" aria-hidden="true">+</span>MediFast</a></div>
+            <main id="autenticacion" class="mf-auth-form-container" tabindex="-1">
+                <div class="auth-card-alerts mx-auto"><partial name="_Mensajes" /></div>
+                @RenderBody()
+            </main>
+            <div class="mf-auth-legal">© 2026 MediFast · Aplicación académica</div>
+        </div>
+        <aside class="mf-auth-side" aria-label="Acerca de MediFast">
+            <div class="mf-hero-fondo" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="mf-auth-side-inner position-relative">
+                <div class="mf-auth-side-mark" aria-hidden="true">@Iconos.Corazon("mf-latir")</div>
+                <div class="eyebrow">Atención más sencilla</div>
+                <h2>Tu salud, mejor organizada.</h2>
+                <p>Agenda tus consultas médicas, revisa tus citas y encuentra atención profesional en un mismo lugar.</p>
+                <ul class="list-unstyled mt-4 mf-lista-check">
+                    <li>✓ Consulta clínicas y profesionales.</li>
+                    <li>✓ Gestiona tus citas desde cualquier dispositivo.</li>
+                    <li>✓ Protege tu cuenta y tus datos personales.</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/animaciones.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,58 @@
+@model List<AdminUsuarioViewModel>
+@{ ViewData["Title"] = "Usuarios"; var actual = ViewBag.UsuarioActualId as string; }
+<div class="mb-4"><span class="eyebrow">Administración</span><h1>Usuarios</h1><p class="text-muted mb-0">Active o desactive cuentas y asigne roles. Los cambios se guardan al confirmar, sin recargar la página.</p></div>
+<div class="content-card mf-ancho-completo mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label" for="buscarUsuario">Buscar por nombre o correo</label><input id="buscarUsuario" type="search" class="form-control" data-tabla-buscar="#tablaUsuarios" /></div>
+        <div class="col-md-3"><label class="form-label" for="filtroRol">Rol</label><select id="filtroRol" class="form-select" data-tabla-filtro="#tablaUsuarios" data-columna="rol"><option value="">Todos</option><option>Paciente</option><option>Administrador</option><option value="Medico">Médico</option></select></div>
+        <div class="col-md-2"><label class="form-label" for="filtroEstadoUsuario">Estado</label><select id="filtroEstadoUsuario" class="form-select" data-tabla-filtro="#tablaUsuarios" data-columna="estado"><option value="">Todos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option></select></div>
+        <div class="col-md-2 text-md-end"><div class="small text-muted" data-tabla-info="#tablaUsuarios" aria-live="polite"></div><button type="button" class="btn btn-outline-secondary btn-sm mt-1" data-exportar-csv="#tablaUsuarios" data-archivo="usuarios">⬇ CSV</button></div>
+    </div>
+</div>
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaUsuarios" data-tabla-interactiva data-por-pagina="10">
+        <thead><tr>
+            <th scope="col" data-ordenar="nombre">Nombre</th><th scope="col">Correo</th>
+            <th scope="col">Cuenta activa</th><th scope="col">Rol Paciente</th><th scope="col">Rol Administrador</th>
+            <th scope="col" data-ordenar="registro" data-tipo="fecha">Registro</th><th scope="col" data-ordenar="acceso" data-tipo="fecha">Último acceso</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var u in Model)
+        {
+            var esYo = actual == u.UsuarioId.ToString();
+            var roles = string.Join("|", new[] { u.EsPaciente ? "Paciente" : null, u.EsAdministrador ? "Administrador" : null, u.EsMedico ? "Medico" : null }.Where(r => r is not null));
+            <tr data-nombre="@u.NombreCompleto" data-texto="@u.NombreCompleto @u.Correo" data-rol="@roles" data-estado="@(u.Activo ? "activo" : "inactivo")"
+                data-registro="@u.FechaRegistro.Ticks" data-acceso="@(u.UltimoAcceso?.Ticks ?? 0)">
+                <td>
+                    <strong>@u.NombreCompleto</strong> @if (esYo) { <span class="badge text-bg-info">Usted</span> } @if (u.EsMedico) { <span class="badge text-bg-primary-subtle text-primary-emphasis">Médico</span> }
+                    @if (u.BloqueadoHasta > DateTime.Now) { <div class="small text-danger">Bloqueada hasta @u.BloqueadoHasta?.ToString("HH:mm")</div> }
+                </td>
+                <td>@u.Correo</td>
+                <td data-csv="@(u.Activo ? "Activa" : "Inactiva")">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="estado-@u.UsuarioId" data-usuario-estado data-id="@u.UsuarioId" checked="@u.Activo" disabled="@esYo" />
+                        <label class="form-check-label" for="estado-@u.UsuarioId" data-etiqueta-estado>@(u.Activo ? "Activa" : "Inactiva")</label>
+                    </div>
+                </td>
+                <td data-csv="@(u.EsPaciente ? "Sí" : "No")">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="rolp-@u.UsuarioId" data-usuario-rol="1" data-rol-nombre="Paciente" data-id="@u.UsuarioId" checked="@u.EsPaciente" disabled="@(!u.TienePerfilPaciente)" aria-describedby="@(u.TienePerfilPaciente ? null : $"sinperfil-{u.UsuarioId}")" />
+                        <label class="form-check-label visually-hidden" for="rolp-@u.UsuarioId">Rol Paciente de @u.NombreCompleto</label>
+                    </div>
+                    @if (!u.TienePerfilPaciente) { <span id="sinperfil-@u.UsuarioId" class="small text-muted">Sin perfil de paciente</span> }
+                </td>
+                <td data-csv="@(u.EsAdministrador ? "Sí" : "No")">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="rola-@u.UsuarioId" data-usuario-rol="2" data-rol-nombre="Administrador" data-id="@u.UsuarioId" checked="@u.EsAdministrador" disabled="@esYo" />
+                        <label class="form-check-label visually-hidden" for="rola-@u.UsuarioId">Rol Administrador de @u.NombreCompleto</label>
+                    </div>
+                </td>
+                <td>@u.FechaRegistro.ToString("dd/MM/yyyy")</td>
+                <td>@(u.UltimoAcceso?.ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted mt-3">No puede desactivar su propia cuenta ni retirar al último administrador activo. El rol Médico se asigna desde Catálogos > Médicos con el botón «Cuenta».</p>
+@section Scripts { <script src="~/js/admin.js" asp-append-version="true"></script> }

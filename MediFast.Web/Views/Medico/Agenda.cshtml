@@ -1,0 +1,48 @@
+@model MedicoAgendaViewModel
+@{ ViewData["Title"] = "Mi agenda"; }
+<div class="mb-4"><span class="eyebrow">Mi consulta</span><h1>Mi agenda</h1><p class="text-muted mb-0">Sus citas con los datos de contacto del paciente. Después de la hora de inicio puede registrar si el paciente asistió.</p></div>
+
+<form method="get" asp-action="Agenda" class="content-card mf-ancho-completo mb-3" aria-label="Filtros de la agenda">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="desde">Desde</label><input id="desde" name="desde" type="date" class="form-control" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" class="form-control" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="estado">Estado</label>
+            <select id="estado" name="estado" class="form-select">
+                <option value="">Todos</option>
+                <option value="1" selected="@(Model.Estado == 1)">Agendada</option>
+                <option value="2" selected="@(Model.Estado == 2)">Reprogramada</option>
+                <option value="3" selected="@(Model.Estado == 3)">Cancelada</option>
+                <option value="4" selected="@(Model.Estado == 4)">Atendida</option>
+                <option value="5" selected="@(Model.Estado == 5)">No asistió</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-3 d-flex gap-2"><button class="btn btn-primary flex-grow-1" type="submit">Filtrar</button><a class="btn btn-outline-secondary" asp-action="Agenda" title="Volver a los próximos 30 días" aria-label="Quitar filtros">✕</a></div>
+    </div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div class="flex-grow-1" style="max-width:420px"><label class="visually-hidden" for="buscarAgenda">Buscar paciente o servicio</label><input id="buscarAgenda" type="search" class="form-control" placeholder="Buscar paciente o servicio" data-tabla-buscar="#tablaAgenda" /></div>
+    <div class="d-flex align-items-center gap-2"><span class="small text-muted" data-tabla-info="#tablaAgenda" aria-live="polite"></span><button type="button" class="btn btn-outline-secondary btn-sm" data-exportar-csv="#tablaAgenda" data-archivo="mi-agenda">⬇ Exportar a Excel (CSV)</button></div>
+</div>
+
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaAgenda" data-tabla-interactiva data-por-pagina="15">
+        <thead><tr><th scope="col" data-ordenar="fecha" data-tipo="fecha">Fecha</th><th scope="col" data-ordenar="paciente">Paciente</th><th scope="col">Servicio y clínica</th><th scope="col">Motivo</th><th scope="col">Estado</th><th scope="col" data-csv="no">Asistencia</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Citas)
+        {
+            <tr data-texto="@c.Paciente @c.Servicio @c.Clinica" data-fecha="@c.FechaHoraInicio.Ticks" data-paciente="@c.Paciente">
+                <td><strong>@c.FechaHoraInicio.ToString("dd/MM/yyyy")</strong><br />@c.FechaHoraInicio.ToString("HH:mm")–@c.FechaHoraFin.ToString("HH:mm")</td>
+                <td>@c.Paciente<br /><span class="small text-muted">@c.TelefonoPaciente @(string.IsNullOrWhiteSpace(c.TelefonoPaciente) ? "" : "·") @c.CorreoPaciente</span></td>
+                <td>@c.Servicio<br /><span class="small text-muted">@c.Clinica</span></td>
+                <td class="small">@(c.MotivoConsulta ?? "-")</td>
+                <td><span class="badge @VistaHelper.ClaseEstado(c.Estado)"><span aria-hidden="true">@VistaHelper.IconoEstado(c.Estado)</span> @c.Estado</span></td>
+                <td><div class="d-flex flex-wrap gap-1"><partial name="_AccionesCitaMedico" model="c" /></div></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@if (!Model.Citas.Any() && ViewBag.Error is null) { <div class="alert alert-info mt-3 d-flex align-items-center gap-2" role="status">@Iconos.Lupa("mf-icono-alerta")<span>No tiene citas en ese periodo.</span></div> }
+@section Scripts { <script src="~/js/medico.js" asp-append-version="true"></script> }

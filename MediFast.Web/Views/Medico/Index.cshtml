@@ -1,0 +1,94 @@
+@model MedicoPanelViewModel
+@{ ViewData["Title"] = "Mi consulta"; var r = Model.Resumen; }
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div>
+        <span class="eyebrow">Mi consulta</span>
+        <h1 class="mb-1">Hola, @Model.Perfil.NombreCompleto</h1>
+        <p class="text-muted mb-0">@Model.Perfil.Especialidad · Código @Model.Perfil.CodigoProfesional · @VistaHelper.FechaLarga(DateTime.Today)</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-primary" asp-action="Semana">Ver mi semana</a>
+        <button type="button" class="btn btn-outline-primary" data-nuevo-bloqueo>Bloquear horario</button>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl"><a class="metric-card d-block text-decoration-none" asp-action="Agenda" asp-route-desde="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-hasta="@DateTime.Today.ToString("yyyy-MM-dd")"><span>Citas de hoy</span><strong>@r.CitasHoy</strong><small class="text-muted">Agendadas o reprogramadas</small></a></div>
+    <div class="col-sm-6 col-xl"><a class="metric-card d-block text-decoration-none" asp-action="Agenda"><span>Próximos 7 días</span><strong>@r.CitasProximos7Dias</strong><small class="text-muted">Citas por atender</small></a></div>
+    <div class="col-sm-6 col-xl"><a class="metric-card d-block text-decoration-none" href="#pendientes"><span>Sin asistencia</span><strong>@r.PendientesAsistencia</strong><small class="text-muted">Ya pasaron y falta marcarlas</small></a></div>
+    <div class="col-sm-6 col-xl"><div class="metric-card"><span>Atendidas este mes</span><strong>@r.AtendidasMes</strong><small class="text-muted">@DateTime.Today.ToString("MMMM yyyy", VistaHelper.CulturaCr)</small></div></div>
+    <div class="col-sm-6 col-xl"><a class="metric-card d-block text-decoration-none" asp-action="Bloqueos"><span>Bloqueos activos</span><strong>@r.BloqueosProximos</strong><small class="text-muted">De hoy en adelante</small></a></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="content-card mf-ancho-completo h-100" aria-labelledby="tituloHoy">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h2 id="tituloHoy" class="h5 mb-0">Agenda de hoy</h2>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Agenda">Agenda completa</a>
+            </div>
+            @Iconos.Latido("mf-ecg mf-ecg-tarjeta mf-bucle")
+            @if (!Model.CitasHoy.Any())
+            {
+                <div class="d-flex align-items-center gap-3 py-3">@Iconos.Calendario("mf-icono-vacio-sm")<p class="mb-0 text-muted">No tiene citas para hoy.</p></div>
+            }
+            else
+            {
+                <ol class="list-unstyled mf-linea-dia mb-0">
+                @foreach (var c in Model.CitasHoy)
+                {
+                    <li class="mf-linea-item @(c.Activa ? "" : "mf-linea-cerrada")">
+                        <span class="mf-linea-hora">@c.FechaHoraInicio.ToString("HH:mm")</span>
+                        <div class="flex-grow-1">
+                            <strong>@c.Paciente</strong> <span class="badge @VistaHelper.ClaseEstado(c.Estado)"><span aria-hidden="true">@VistaHelper.IconoEstado(c.Estado)</span> @c.Estado</span>
+                            <div class="small text-muted">@c.Servicio · @c.Clinica · hasta las @c.FechaHoraFin.ToString("HH:mm")</div>
+                            @if (!string.IsNullOrWhiteSpace(c.MotivoConsulta)) { <div class="small">Motivo: @c.MotivoConsulta</div> }
+                            <div class="d-flex gap-1 flex-wrap mt-2"><partial name="_AccionesCitaMedico" model="c" /></div>
+                        </div>
+                    </li>
+                }
+                </ol>
+            }
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="content-card mf-ancho-completo mb-4" aria-labelledby="tituloProximas">
+            <h2 id="tituloProximas" class="h5 mb-3">Próximas citas</h2>
+            @if (!Model.Proximas.Any())
+            {
+                <p class="text-muted mb-0">No tiene citas en los próximos días.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                @foreach (var c in Model.Proximas)
+                {
+                    <li class="d-flex gap-3 align-items-center">
+                        <span class="mf-proxima-fecha">@c.FechaHoraInicio.ToString("dd MMM", VistaHelper.CulturaCr)</span>
+                        <div><strong>@c.FechaHoraInicio.ToString("dddd HH:mm", VistaHelper.CulturaCr)</strong> · @c.Paciente<div class="small text-muted">@c.Servicio · @c.Clinica</div></div>
+                    </li>
+                }
+                </ul>
+            }
+        </section>
+        <section class="content-card mf-ancho-completo" id="pendientes" aria-labelledby="tituloPendientes">
+            <h2 id="tituloPendientes" class="h5 mb-1">Falta registrar asistencia</h2>
+            <p class="small text-muted">Citas de días anteriores que siguen como agendadas.</p>
+            @if (!Model.Pendientes.Any())
+            {
+                <div class="d-flex align-items-center gap-2 text-success">@Iconos.Check("mf-icono-alerta")<span>Todo al día.</span></div>
+            }
+            else
+            {
+                <ul class="list-unstyled d-grid gap-3 mb-0">
+                @foreach (var c in Model.Pendientes)
+                {
+                    <li><strong>@c.FechaHoraInicio.ToString("dd/MM HH:mm")</strong> · @c.Paciente<div class="small text-muted">@c.Servicio</div><div class="d-flex gap-1 mt-1"><partial name="_AccionesCitaMedico" model="c" /></div></li>
+                }
+                </ul>
+            }
+        </section>
+    </div>
+</div>
+<partial name="_ModalBloqueo" />
+@section Scripts { <script src="~/js/medico.js" asp-append-version="true"></script> }

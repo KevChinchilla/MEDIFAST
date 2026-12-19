@@ -1,0 +1,144 @@
+@model CalendarioCitasViewModel
+@{
+    ViewData["Title"] = "Calendario de citas";
+    var cultura = VistaHelper.CulturaCr;
+    var esSemana = Model.Vista == "semana";
+    var primerDia = new DateTime(Model.Mes.Year, Model.Mes.Month, 1);
+    var anterior = primerDia.AddMonths(-1);
+    var siguiente = primerDia.AddMonths(1);
+    var desplazamiento = ((int)primerDia.DayOfWeek + 6) % 7; // lunes = primera columna
+    var inicioGrilla = primerDia.AddDays(-desplazamiento);
+    var finSemana = Model.InicioSemana.AddDays(6);
+    var citasPeriodo = (esSemana
+            ? Model.Citas.Where(c => c.FechaHoraInicio.Date >= Model.InicioSemana && c.FechaHoraInicio.Date <= finSemana)
+            : Model.Citas.Where(c => c.FechaHoraInicio.Year == Model.Mes.Year && c.FechaHoraInicio.Month == Model.Mes.Month))
+        .OrderBy(c => c.FechaHoraInicio).ToList();
+    var titulo = esSemana
+        ? $"Semana del {Model.InicioSemana.ToString("d MMM", cultura)} al {finSemana.ToString("d MMM yyyy", cultura)}"
+        : primerDia.ToString("MMMM yyyy", cultura);
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="eyebrow">Agenda personal</span>
+        <h1 class="mb-1">Calendario de citas</h1>
+        <p class="text-muted mb-0">Vista mensual o semanal. La misma información se presenta también como lista accesible.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Agendar">+ Agendar cita</a>
+</div>
+
+<div class="content-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="btn-group" role="group" aria-label="Tipo de vista">
+            <a class="btn @(esSemana ? "btn-outline-primary" : "btn-primary")" asp-action="Calendario" asp-route-anio="@Model.Mes.Year" asp-route-mes="@Model.Mes.Month" aria-current="@(esSemana ? null : "true")">Mes</a>
+            <a class="btn @(esSemana ? "btn-primary" : "btn-outline-primary")" asp-action="Calendario" asp-route-vista="semana" asp-route-semana="@(esSemana ? Model.InicioSemana.ToString("yyyy-MM-dd") : (DateTime.Today.Month == Model.Mes.Month && DateTime.Today.Year == Model.Mes.Year ? DateTime.Today : primerDia).ToString("yyyy-MM-dd"))" aria-current="@(esSemana ? "true" : null)">Semana</a>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @if (esSemana)
+            {
+                <a class="btn btn-outline-primary" asp-action="Calendario" asp-route-vista="semana" asp-route-semana="@Model.InicioSemana.AddDays(-7).ToString("yyyy-MM-dd")" aria-label="Semana anterior">←</a>
+                <a class="btn btn-outline-secondary" asp-action="Calendario" asp-route-vista="semana">Hoy</a>
+                <a class="btn btn-outline-primary" asp-action="Calendario" asp-route-vista="semana" asp-route-semana="@Model.InicioSemana.AddDays(7).ToString("yyyy-MM-dd")" aria-label="Semana siguiente">→</a>
+            }
+            else
+            {
+                <a class="btn btn-outline-primary" asp-action="Calendario" asp-route-anio="@anterior.Year" asp-route-mes="@anterior.Month" aria-label="Mes anterior">←</a>
+                <a class="btn btn-outline-secondary" asp-action="Calendario">Hoy</a>
+                <a class="btn btn-outline-primary" asp-action="Calendario" asp-route-anio="@siguiente.Year" asp-route-mes="@siguiente.Month" aria-label="Mes siguiente">→</a>
+            }
+        </div>
+    </div>
+    <h2 class="h4 text-capitalize text-center mb-3">@titulo</h2>
+
+    <div class="d-flex flex-wrap gap-3 small mb-3" aria-label="Leyenda">
+        @foreach (var estado in new[] { "Agendada", "Reprogramada", "Atendida", "Cancelada", "No asistió" })
+        {
+            <span><span class="badge @VistaHelper.ClaseEstado(estado)"><span aria-hidden="true">@VistaHelper.IconoEstado(estado)</span> @estado</span></span>
+        }
+    </div>
+
+    @if (esSemana)
+    {
+        <div class="row g-2 mf-semana">
+            @for (var i = 0; i < 7; i++)
+            {
+                var dia = Model.InicioSemana.AddDays(i);
+                var citasDia = citasPeriodo.Where(c => c.FechaHoraInicio.Date == dia).ToList();
+                <div class="col-12 col-md">
+                    <section class="mf-semana-dia @(dia == DateTime.Today ? "calendar-today" : "")" aria-label="@dia.ToString("dddd d 'de' MMMM", cultura)">
+                        <h3 class="h6 text-capitalize mb-2">@dia.ToString("ddd d", cultura)</h3>
+                        @if (!citasDia.Any()) { <p class="small text-muted mb-0">Sin citas</p> }
+                        @foreach (var cita in citasDia)
+                        {
+                            <a class="calendar-event d-block text-decoration-none" asp-action="Detalle" asp-route-id="@cita.CitaId">
+                                <strong>@cita.FechaHoraInicio.ToString("HH:mm")–@cita.FechaHoraFin.ToString("HH:mm")</strong><br />
+                                <span>@cita.Servicio</span><br />
+                                <small><span aria-hidden="true">@VistaHelper.IconoEstado(cita.Estado)</span> @cita.Estado</small>
+                            </a>
+                        }
+                    </section>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive calendar-wrapper">
+            <table class="table calendar-table mb-0" aria-label="Calendario mensual de citas">
+                <thead><tr><th scope="col">Lun</th><th scope="col">Mar</th><th scope="col">Mié</th><th scope="col">Jue</th><th scope="col">Vie</th><th scope="col">Sáb</th><th scope="col">Dom</th></tr></thead>
+                <tbody>
+                @for (var semana = 0; semana < 6; semana++)
+                {
+                    <tr>
+                    @for (var d = 0; d < 7; d++)
+                    {
+                        var fecha = inicioGrilla.AddDays(semana * 7 + d);
+                        var delMes = fecha.Month == Model.Mes.Month;
+                        var delDia = Model.Citas.Where(c => c.FechaHoraInicio.Date == fecha.Date).OrderBy(c => c.FechaHoraInicio).ToList();
+                        <td class="@(delMes ? "" : "calendar-outside") @(fecha.Date == DateTime.Today ? "calendar-today" : "")">
+                            <div class="calendar-day-number">@fecha.Day</div>
+                            @foreach (var cita in delDia)
+                            {
+                                <a class="calendar-event d-block text-decoration-none" asp-action="Detalle" asp-route-id="@cita.CitaId" title="@cita.Servicio con @cita.Medico">
+                                    <strong>@cita.FechaHoraInicio.ToString("HH:mm")</strong> <span class="badge @VistaHelper.ClaseEstado(cita.Estado)" aria-label="@cita.Estado">@VistaHelper.IconoEstado(cita.Estado)</span><br />
+                                    <span>@cita.Servicio</span>
+                                </a>
+                            }
+                        </td>
+                    }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<section class="content-card" aria-labelledby="lista-citas-titulo">
+    <h2 id="lista-citas-titulo" class="h4">Lista accesible · <span class="text-capitalize">@titulo</span></h2>
+    @if (citasPeriodo.Count == 0)
+    {
+        <div class="alert alert-info mb-0" role="status">No tiene citas registradas en este periodo.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th scope="col">Fecha</th><th scope="col">Servicio</th><th scope="col">Médico</th><th scope="col">Clínica</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+                <tbody>
+                @foreach (var cita in citasPeriodo)
+                {
+                    <tr>
+                        <td>@cita.FechaHoraInicio.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@cita.Servicio</td>
+                        <td>@cita.Medico</td>
+                        <td>@cita.Clinica</td>
+                        <td><span class="badge @VistaHelper.ClaseEstado(cita.Estado)"><span aria-hidden="true">@VistaHelper.IconoEstado(cita.Estado)</span> @cita.Estado</span></td>
+                        <td><a asp-action="Detalle" asp-route-id="@cita.CitaId">Ver</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

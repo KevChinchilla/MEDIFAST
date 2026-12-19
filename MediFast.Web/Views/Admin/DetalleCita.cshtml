@@ -1,0 +1,40 @@
+@model CitaDetalleViewModel
+@{ ViewData["Title"] = $"Cita #{Model.CitaId}"; var empezo = Model.FechaHoraInicio <= DateTime.Now; }
+<nav aria-label="Ruta de navegación"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Citas">Citas</a></li><li class="breadcrumb-item active" aria-current="page">Cita #@Model.CitaId</li></ol></nav>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="content-card h-100">
+            <span class="badge @VistaHelper.ClaseEstado(Model.Estado) mb-2"><span aria-hidden="true">@VistaHelper.IconoEstado(Model.Estado)</span> @Model.Estado</span>
+            <h1 class="h3">@Model.Servicio</h1>
+            <dl class="row mt-3 mb-0 mf-detalle">
+                <dt class="col-sm-4">Paciente</dt><dd class="col-sm-8">@Model.Paciente <span class="text-muted">(@Model.CorreoPaciente)</span></dd>
+                <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@VistaHelper.FechaLarga(Model.FechaHoraInicio)</dd>
+                <dt class="col-sm-4">Hora</dt><dd class="col-sm-8">@Model.FechaHoraInicio.ToString("HH:mm") a @Model.FechaHoraFin.ToString("HH:mm")</dd>
+                <dt class="col-sm-4">Médico</dt><dd class="col-sm-8">@Model.Medico</dd>
+                <dt class="col-sm-4">Clínica</dt><dd class="col-sm-8">@Model.Clinica</dd>
+                <dt class="col-sm-4">Motivo</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.MotivoConsulta) ? "No indicado" : Model.MotivoConsulta)</dd>
+                <dt class="col-sm-4">Creada</dt><dd class="col-sm-8">@Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</dd>
+            </dl>
+            @if (Model.EsActiva)
+            {
+                <div class="d-flex gap-2 flex-wrap mt-4">
+                    @if (empezo)
+                    {
+                        <button type="button" class="btn btn-success" data-asistencia="4" data-id="@Model.CitaId">Registrar como Atendida</button>
+                        <button type="button" class="btn btn-outline-warning" data-asistencia="5" data-id="@Model.CitaId">Registrar No asistió</button>
+                    }
+                    else
+                    {
+                        <span class="small text-muted align-self-center">La asistencia se registra después de la hora de inicio.</span>
+                    }
+                    <button type="button" class="btn btn-outline-primary" data-reprogramar-cita data-id="@Model.CitaId" data-paciente="@Model.Paciente" data-descripcion="@Model.Servicio · @Model.FechaHoraInicio.ToString("dd/MM/yyyy HH:mm")" data-medico="@Model.MedicoId" data-clinica="@Model.ClinicaId" data-servicio="@Model.ServicioId">Reprogramar</button>
+                    <button type="button" class="btn btn-outline-danger" data-cancelar-cita data-id="@Model.CitaId" data-paciente="@Model.Paciente">Cancelar</button>
+                </div>
+            }
+            <a class="btn btn-link px-0 mt-3" asp-action="Citas">← Volver a citas</a>
+        </section>
+    </div>
+    <div class="col-lg-5"><partial name="~/Views/Citas/_HistorialCita.cshtml" model="Model.Historial" /></div>
+</div>
+<partial name="_ModalReprogramarAdmin" />
+@section Scripts { <script src="~/js/horarios.js" asp-append-version="true"></script><script src="~/js/admin.js" asp-append-version="true"></script> }

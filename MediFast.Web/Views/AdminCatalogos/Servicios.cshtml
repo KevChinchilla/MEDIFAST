@@ -1,0 +1,38 @@
+@model CatalogoAdminPagina<AdminServicioViewModel>
+@{ ViewData["Title"] = "Servicios"; }
+<partial name="_EncabezadoCatalogo" model='("Servicios", "Servicios que los pacientes pueden agendar. La duración define el tamaño de cada espacio del calendario.", "Nuevo servicio", "tablaCatalogo")' />
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaCatalogo" data-tabla-interactiva>
+        <thead><tr><th scope="col" data-ordenar="nombre">Nombre</th><th scope="col" data-ordenar="especialidad">Especialidad</th><th scope="col" data-ordenar="duracion" data-tipo="numero">Duración</th><th scope="col" data-ordenar="precio" data-tipo="numero">Precio</th><th scope="col">Citas futuras</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Registros)
+        {
+            <tr class="@(r.Activo ? "" : "mf-fila-inactiva")" data-texto="@r.Nombre @r.Descripcion @r.Especialidad" data-nombre="@r.Nombre" data-especialidad="@(r.Especialidad ?? "General")" data-duracion="@r.DuracionMinutos" data-precio="@((r.PrecioReferencia ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-estado="@(r.Activo ? "activo" : "inactivo")">
+                <td><strong>@r.Nombre</strong><div class="small text-muted">@r.Descripcion</div></td><td>@(r.Especialidad ?? "General")</td><td>@r.DuracionMinutos min</td><td>@VistaHelper.Moneda(r.PrecioReferencia)</td><td>@r.CitasFuturas</td>
+                <td><span data-badge-estado class="badge @(r.Activo ? "text-bg-success" : "text-bg-secondary")">@(r.Activo ? "Activo" : "Inactivo")</span></td>
+                <td><partial name="_AccionesFila" model='("servicios", r.ServicioId, r.Nombre, r.Activo, VistaHelper.Json(new { r.ServicioId, r.EspecialidadId, r.Nombre, r.Descripcion, r.DuracionMinutos, r.PrecioReferencia }), "Editar servicio")' /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<div class="modal fade" id="modalCatalogo" tabindex="-1" aria-labelledby="modalCatalogoTitulo" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <form id="formCatalogo" asp-action="GuardarServicio" method="post" data-ajax novalidate>
+            <div class="modal-header"><h2 class="modal-title h5" id="modalCatalogoTitulo">Servicio</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" data-error-general hidden role="alert" tabindex="-1"></div>
+                <input type="hidden" name="ServicioId" value="0" data-campo-id />
+                <div class="row g-3">
+                    <div class="col-md-7"><label class="form-label mf-requerido" for="serNombre">Nombre</label><input id="serNombre" name="Nombre" class="form-control" required minlength="2" maxlength="120" /><div class="invalid-feedback d-block" data-error-para="Nombre"></div></div>
+                    <div class="col-md-5"><label class="form-label" for="serEspecialidad">Especialidad (opcional)</label><select id="serEspecialidad" name="EspecialidadId" class="form-select"><option value="">General (cualquier médico)</option>@foreach (var e in Model.Especialidades.Where(e => e.Activo)){<option value="@e.EspecialidadId">@e.Nombre</option>}</select><div class="invalid-feedback d-block" data-error-para="EspecialidadId"></div></div>
+                    <div class="col-md-6"><label class="form-label mf-requerido" for="serDuracion">Duración (minutos)</label><input id="serDuracion" name="DuracionMinutos" type="number" class="form-control" required min="10" max="240" step="5" value="30" /><div class="invalid-feedback d-block" data-error-para="DuracionMinutos"></div><div class="form-text">De 10 a 240, en múltiplos de 5.</div></div>
+                    <div class="col-md-6"><label class="form-label" for="serPrecio">Precio de referencia (₡)</label><input id="serPrecio" name="PrecioReferencia" type="number" class="form-control" min="0" step="0.01" /><div class="invalid-feedback d-block" data-error-para="PrecioReferencia"></div></div>
+                    <div class="col-12"><label class="form-label" for="serDescripcion">Descripción</label><textarea id="serDescripcion" name="Descripcion" class="form-control" rows="3" maxlength="500"></textarea><div class="invalid-feedback d-block" data-error-para="Descripcion"></div></div>
+                </div>
+            </div>
+            <partial name="_PieModal" />
+        </form>
+    </div></div>
+</div>
+@section Scripts { <script src="~/js/admin.js" asp-append-version="true"></script> }

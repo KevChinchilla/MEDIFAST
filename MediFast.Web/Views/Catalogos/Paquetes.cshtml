@@ -1,0 +1,25 @@
+@model List<PaqueteViewModel>
+@{ ViewData["Title"] = "Paquetes médicos"; }
+<div class="mb-4"><span class="eyebrow">Opciones de atención</span><h1>Paquetes médicos</h1><p class="text-muted mb-0">Paquetes activos, servicios incluidos y precio de referencia.</p></div>
+@if (Model.Count > 3)
+{
+    <div class="content-card mb-4" data-filtro-lista="#listaPaquetes"><label class="form-label" for="buscarPaquete">Buscar paquete</label><input id="buscarPaquete" type="search" class="form-control" data-filtro="texto" /><div class="small text-muted mt-2" data-filtro-contador></div></div>
+}
+@if (Model.Count == 0 && ViewBag.Error is null)
+{
+    <div class="alert alert-info" role="status">No encontramos paquetes activos en este momento.</div>
+}
+<div class="row g-4" id="listaPaquetes">
+@foreach (var item in Model)
+{
+    <div class="col-md-6 col-xl-4 mf-item" data-texto="@item.Nombre @item.Descripcion @item.ServiciosIncluidos">
+        <article class="content-card h-100 d-flex flex-column">
+            <h2 class="h4">@item.Nombre</h2>
+            <p class="text-muted">@item.Descripcion</p>
+            @if (!string.IsNullOrWhiteSpace(item.ServiciosIncluidos)) { <p class="small mb-3"><strong>Incluye:</strong> @item.ServiciosIncluidos</p> }
+            <div class="mt-auto"><div class="fs-4 fw-bold text-primary">@VistaHelper.Moneda(item.PrecioReferencia)</div><small class="text-muted">Precio de referencia</small></div>
+        </article>
+    </div>
+}
+</div>
+<div id="sinResultados" class="alert alert-info mt-3 d-flex align-items-center gap-2" role="status" hidden>@Iconos.Lupa("mf-icono-alerta")No encontramos resultados con esos filtros. Pruebe quitando alguno.</div>

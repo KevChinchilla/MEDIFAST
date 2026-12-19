@@ -1,0 +1,48 @@
+@model List<MedicoPublicoViewModel>
+@{
+    ViewData["Title"] = "Médicos";
+    var especialidades = Model.Select(m => m.Medico.Especialidad).Distinct().OrderBy(e => e).ToList();
+    var clinicas = Model.SelectMany(m => m.Clinicas).Distinct().OrderBy(c => c).ToList();
+}
+<div class="mb-4"><span class="eyebrow">Profesionales</span><h1>Médicos</h1><p class="text-muted mb-0">Consulte los profesionales por especialidad y las clínicas y horarios en que atienden.</p></div>
+@if (Model.Any())
+{
+    <div class="content-card mb-4" data-filtro-lista="#listaMedicos">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label" for="buscarMedico">Buscar</label><input id="buscarMedico" type="search" class="form-control" placeholder="Nombre del médico" data-filtro="texto" /></div>
+            <div class="col-md-3"><label class="form-label" for="filtroEspecialidadMedico">Especialidad</label><select id="filtroEspecialidadMedico" class="form-select" data-filtro="especialidad"><option value="">Todas</option>@foreach (var e in especialidades){<option>@e</option>}</select></div>
+            <div class="col-md-3"><label class="form-label" for="filtroClinicaMedico">Clínica</label><select id="filtroClinicaMedico" class="form-select" data-filtro="clinica"><option value="">Todas</option>@foreach (var c in clinicas){<option>@c</option>}</select></div>
+            <div class="col-md-2"><button type="button" class="btn btn-outline-secondary w-100" data-filtro-limpiar>Limpiar</button></div>
+        </div>
+        <div class="small text-muted mt-2" data-filtro-contador aria-live="polite"></div>
+    </div>
+}
+<div class="row g-4" id="listaMedicos">
+@foreach (var item in Model)
+{
+    var m = item.Medico;
+    <div class="col-md-6 col-lg-4 mf-item" data-texto="@m.NombreCompleto @m.Especialidad" data-especialidad="@m.Especialidad" data-clinica="@string.Join("|", item.Clinicas)">
+        <article class="card h-100 border-0 shadow-sm"><div class="card-body p-4">
+            <div class="avatar-medico" aria-hidden="true">@m.NombreCompleto.FirstOrDefault()</div>
+            <h2 class="h5 mt-3">@m.NombreCompleto</h2>
+            <span class="badge bg-primary-subtle text-primary-emphasis">@m.Especialidad</span>
+            <p class="small text-muted mt-2 mb-2">Código profesional: @m.CodigoProfesional</p>
+            <p>@m.Biografia</p>
+            @if (item.Horarios.Any())
+            {
+                <details class="mf-horarios-medico">
+                    <summary>Horarios de atención</summary>
+                    <ul class="list-unstyled small mt-2 mb-0">
+                        @foreach (var h in item.Horarios)
+                        {
+                            <li>@AdminHorarioViewModel.NombreDia(h.DiaSemana): @h.HoraInicio.ToString(@"hh\:mm")–@h.HoraFin.ToString(@"hh\:mm") · @h.Clinica</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </div></article>
+    </div>
+}
+</div>
+<div id="sinResultados" class="alert alert-info mt-3 d-flex align-items-center gap-2" role="status" hidden>@Iconos.Lupa("mf-icono-alerta")No encontramos resultados con esos filtros. Pruebe quitando alguno.</div>
+@if (!Model.Any() && ViewBag.Error is null) { <div class="alert alert-info" role="status">No encontramos médicos activos.</div> }

@@ -1,0 +1,86 @@
+@model AgendarCitaViewModel
+@{ ViewData["Title"] = "Agendar cita"; }
+<div class="content-card mx-auto mf-asistente">
+    <span class="eyebrow">Nueva cita</span>
+    <h1>Agendar cita</h1>
+    <p class="text-muted">Siga los pasos. Solo se muestran horarios realmente disponibles.</p>
+
+    <ol class="mf-pasos-indicador list-unstyled d-flex flex-wrap gap-2 mb-4" aria-label="Pasos del agendamiento">
+        <li><span><b>1</b>@Iconos.Check("mf-paso-check")</span> Servicio</li><li><span><b>2</b>@Iconos.Check("mf-paso-check")</span> Clínica</li><li><span><b>3</b>@Iconos.Check("mf-paso-check")</span> Médico</li><li><span><b>4</b>@Iconos.Check("mf-paso-check")</span> Horario</li><li><span><b>5</b>@Iconos.Check("mf-paso-check")</span> Confirmar</li>
+    </ol>
+
+    <form asp-action="Agendar" method="post" id="formAgendar" novalidate
+          data-url-medicos="@Url.Action("MedicosDisponibles", "Citas")"
+          data-url-disponibilidad="@Url.Action("Disponibilidad", "Citas")"
+          data-medico-previo="@(Model.MedicoId > 0 ? Model.MedicoId : null)">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <section class="mf-paso" aria-labelledby="paso1">
+            <h2 id="paso1" class="h5">Paso 1 de 5 · ¿Qué servicio necesita?</h2>
+            <label asp-for="ServicioId" class="form-label"></label>
+            <select asp-for="ServicioId" id="servicioCita" class="form-select form-select-lg">
+                <option value="">Seleccione un servicio</option>
+                @foreach (var x in Model.Servicios)
+                {
+                    <option value="@x.ServicioId" data-especialidad="@x.EspecialidadId" selected="@(x.ServicioId == Model.ServicioId)">@x.Nombre · @x.DuracionMinutos min · @VistaHelper.Moneda(x.PrecioReferencia)</option>
+                }
+            </select>
+            <span asp-validation-for="ServicioId" class="text-danger"></span>
+            <div class="mf-paso-acciones"><button type="button" class="btn btn-primary btn-lg" data-paso="siguiente">Continuar</button></div>
+        </section>
+
+        <section class="mf-paso" aria-labelledby="paso2">
+            <h2 id="paso2" class="h5">Paso 2 de 5 · ¿En qué clínica?</h2>
+            <label asp-for="ClinicaId" class="form-label"></label>
+            <select asp-for="ClinicaId" id="clinicaCita" class="form-select form-select-lg">
+                <option value="">Seleccione una clínica</option>
+                @foreach (var x in Model.Clinicas)
+                {
+                    <option value="@x.ClinicaId" selected="@(x.ClinicaId == Model.ClinicaId)">@x.Nombre · @x.Provincia, @x.Canton</option>
+                }
+            </select>
+            <span asp-validation-for="ClinicaId" class="text-danger"></span>
+            <div class="mf-paso-acciones"><button type="button" class="btn btn-outline-secondary btn-lg" data-paso="anterior">Atrás</button><button type="button" class="btn btn-primary btn-lg" data-paso="siguiente">Continuar</button></div>
+        </section>
+
+        <section class="mf-paso" aria-labelledby="paso3">
+            <h2 id="paso3" class="h5">Paso 3 de 5 · ¿Con qué médico?</h2>
+            <label asp-for="MedicoId" class="form-label"></label>
+            <select asp-for="MedicoId" id="medicoCita" class="form-select form-select-lg">
+                <option value="">Seleccione un médico</option>
+                @foreach (var x in Model.Medicos)
+                {
+                    <option value="@x.MedicoId" selected="@(x.MedicoId == Model.MedicoId)">@x.NombreCompleto · @x.Especialidad</option>
+                }
+            </select>
+            <span asp-validation-for="MedicoId" class="text-danger"></span>
+            <div id="estadoMedicos" class="form-text" role="status" aria-live="polite">Solo se muestran médicos de la especialidad del servicio que atienden en la clínica elegida.</div>
+            <div class="mf-paso-acciones"><button type="button" class="btn btn-outline-secondary btn-lg" data-paso="anterior">Atrás</button><button type="button" class="btn btn-primary btn-lg" data-paso="siguiente">Ver horarios</button></div>
+        </section>
+
+        <section class="mf-paso" aria-labelledby="paso4">
+            <h2 id="paso4" class="h5">Paso 4 de 5 · Elija fecha y hora</h2>
+            <input asp-for="FechaHoraInicio" id="fechaCita" type="hidden" value="@Model.FechaHoraInicio?.ToString("yyyy-MM-ddTHH:mm")" />
+            <div id="selectorHorarios" class="mf-selector-horarios"></div>
+            <span asp-validation-for="FechaHoraInicio" class="text-danger d-block"></span>
+            <div class="mt-3">
+                <label asp-for="MotivoConsulta" class="form-label"></label>
+                <textarea asp-for="MotivoConsulta" id="motivoCita" class="form-control" rows="2" maxlength="250" placeholder="Ejemplo: control anual. No incluya información clínica detallada."></textarea>
+                <span asp-validation-for="MotivoConsulta" class="text-danger"></span>
+            </div>
+            <div class="mf-paso-acciones"><button type="button" class="btn btn-outline-secondary btn-lg" data-paso="anterior">Atrás</button><button type="button" class="btn btn-primary btn-lg" data-paso="siguiente">Revisar</button></div>
+        </section>
+
+        <section class="mf-paso" aria-labelledby="paso5">
+            <h2 id="paso5" class="h5">Paso 5 de 5 · Confirme su cita</h2>
+            <dl class="row mf-resumen" id="resumenCita"></dl>
+            <p class="text-muted small">Al confirmar recibirá un correo con los datos de la cita. Podrá reprogramarla o cancelarla hasta 2 horas antes.</p>
+            <div class="mf-paso-acciones"><button type="button" class="btn btn-outline-secondary btn-lg" data-paso="anterior">Atrás</button><button type="submit" class="btn btn-success btn-lg" data-texto-cargando="Agendando…">Confirmar cita</button></div>
+        </section>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/horarios.js" asp-append-version="true"></script>
+    <script src="~/js/agendar.js" asp-append-version="true"></script>
+}

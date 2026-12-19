@@ -1,0 +1,63 @@
+@model List<CitaViewModel>
+@{
+    ViewData["Title"] = "Mis citas";
+    var ahora = DateTime.Now;
+    var proximas = Model.Where(c => c.Estado is "Agendada" or "Reprogramada" && c.FechaHoraFin >= ahora).OrderBy(c => c.FechaHoraInicio).ToList();
+    var historial = Model.Except(proximas).OrderByDescending(c => c.FechaHoraInicio).ToList();
+}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div><span class="eyebrow">Mi salud</span><h1>Mis citas</h1><p class="text-muted mb-0">Revise sus próximas citas y su historial.</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-outline-primary" asp-action="Calendario">▦ Ver calendario</a>
+        <a class="btn btn-primary btn-lg" asp-action="Agendar">+ Agendar cita</a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="content-card text-center py-5">
+        <div class="mb-3">@Iconos.Calendario("mf-icono-vacio")</div>
+        <p class="lead mb-3"><strong>Aún no tiene citas.</strong> ¿Desea agendar una?</p>
+        <a class="btn btn-primary btn-lg" asp-action="Agendar">Agendar mi primera cita</a>
+    </div>
+}
+else
+{
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-proximas" data-bs-toggle="tab" data-bs-target="#panel-proximas" type="button" role="tab" aria-controls="panel-proximas" aria-selected="true">Próximas <span class="badge text-bg-primary ms-1">@proximas.Count</span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-historial" data-bs-toggle="tab" data-bs-target="#panel-historial" type="button" role="tab" aria-controls="panel-historial" aria-selected="false">Historial <span class="badge text-bg-secondary ms-1">@historial.Count</span></button></li>
+    </ul>
+    <div class="tab-content">
+        <section class="tab-pane fade show active" id="panel-proximas" role="tabpanel" aria-labelledby="tab-proximas" tabindex="0">
+            @if (!proximas.Any())
+            {
+                <div class="alert alert-info" role="status">No tiene citas próximas. <a asp-action="Agendar">Agende una aquí</a>.</div>
+            }
+            <div class="row g-3">
+                @foreach (var cita in proximas) { <partial name="_TarjetaCita" model="cita" /> }
+            </div>
+        </section>
+        <section class="tab-pane fade" id="panel-historial" role="tabpanel" aria-labelledby="tab-historial" tabindex="0">
+            @if (!historial.Any())
+            {
+                <div class="alert alert-info" role="status">Aún no hay citas pasadas, canceladas o atendidas.</div>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3" data-filtro-lista="#listaHistorial" data-sin-resultados="#historialVacio">
+                    <label class="visually-hidden" for="filtroEstadoHistorial">Filtrar por estado</label>
+                    <select id="filtroEstadoHistorial" class="form-select w-auto" data-filtro="estado">
+                        <option value="">Todos los estados</option>
+                        <option>Cancelada</option><option>Atendida</option><option>No asistió</option><option>Agendada</option><option>Reprogramada</option>
+                    </select>
+                    <span class="align-self-center text-muted small" data-filtro-contador></span>
+                </div>
+                <div class="row g-3" id="listaHistorial">
+                    @foreach (var cita in historial) { <partial name="_TarjetaCita" model="cita" /> }
+                </div>
+                <div id="historialVacio" class="alert alert-info mt-3" hidden role="status">No encontramos resultados con esos filtros. Pruebe quitando alguno.</div>
+            }
+        </section>
+    </div>
+}
+@section Scripts { <script src="~/js/citas.js" asp-append-version="true"></script> }

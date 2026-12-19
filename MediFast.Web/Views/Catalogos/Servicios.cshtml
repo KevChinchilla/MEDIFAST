@@ -1,0 +1,36 @@
+@model List<ServicioViewModel>
+@inject IHttpContextAccessor Accesor
+@{
+    ViewData["Title"] = "Servicios";
+    var esPaciente = (Accesor.HttpContext?.Session.GetString("Roles") ?? "").Contains("Paciente");
+    var especialidades = Model.Select(s => s.Especialidad ?? "General").Distinct().OrderBy(e => e).ToList();
+}
+<div class="mb-4"><span class="eyebrow">Atención médica</span><h1>Servicios médicos</h1><p class="text-muted mb-0">Consulte la duración y el precio de referencia de cada servicio.</p></div>
+@if (Model.Any())
+{
+    <div class="mf-filtros content-card mb-4" data-filtro-lista="#listaServicios">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6"><label class="form-label" for="buscarServicio">Buscar</label><input id="buscarServicio" type="search" class="form-control" placeholder="Nombre o descripción" data-filtro="texto" /></div>
+            <div class="col-md-4"><label class="form-label" for="filtroEspecialidad">Especialidad</label><select id="filtroEspecialidad" class="form-select" data-filtro="especialidad"><option value="">Todas</option>@foreach (var e in especialidades){<option>@e</option>}</select></div>
+            <div class="col-md-2"><button type="button" class="btn btn-outline-secondary w-100" data-filtro-limpiar>Limpiar</button></div>
+        </div>
+        <div class="small text-muted mt-2" data-filtro-contador aria-live="polite"></div>
+    </div>
+}
+<div class="row g-4" id="listaServicios">
+    @foreach (var item in Model)
+    {
+        <div class="col-md-6 col-lg-4 mf-item" data-texto="@item.Nombre @item.Descripcion @item.Especialidad" data-especialidad="@(item.Especialidad ?? "General")">
+            <article class="card h-100 border-0 shadow-sm"><div class="card-body p-4 d-flex flex-column">
+                <span class="badge bg-info-subtle text-info-emphasis mb-2 align-self-start">@(item.Especialidad ?? "General")</span>
+                <h2 class="h5">@item.Nombre</h2>
+                <p class="text-muted flex-grow-1">@item.Descripcion</p>
+                <div class="d-flex justify-content-between align-items-center"><span><span aria-hidden="true">⏱</span> @item.DuracionMinutos min</span><strong>@VistaHelper.Moneda(item.PrecioReferencia)</strong></div>
+                @if (esPaciente) { <a class="btn btn-outline-primary btn-sm mt-3" asp-controller="Citas" asp-action="Agendar" asp-route-servicioId="@item.ServicioId">Agendar este servicio</a> }
+            </div></article>
+        </div>
+    }
+</div>
+<div id="sinResultados" class="alert alert-info mt-3 d-flex align-items-center gap-2" role="status" hidden>@Iconos.Lupa("mf-icono-alerta")No encontramos resultados con esos filtros. Pruebe quitando alguno.</div>
+@if (!Model.Any() && ViewBag.Error is null) { <div class="alert alert-info" role="status">No encontramos servicios activos.</div> }
+@if (!esPaciente) { <div class="alert alert-light border mt-4" role="note">Para ver los horarios disponibles y agendar, <a asp-controller="Cuenta" asp-action="Login">inicie sesión</a> o <a asp-controller="Cuenta" asp-action="Registro">cree una cuenta</a>.</div> }

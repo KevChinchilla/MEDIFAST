@@ -1,0 +1,14 @@
+@model RecuperacionViewModel
+@{ ViewData["Title"] = "Recuperar acceso"; Layout = "_AuthLayout"; }
+<div class="auth-card mx-auto">
+    <h1 class="h2">Recuperar acceso</h1>
+    <p class="text-muted">Escriba el correo de su cuenta. Le enviaremos un enlace válido por 30 minutos. Por seguridad, la respuesta es la misma exista o no la cuenta.</p>
+    @if (ViewBag.Mensaje is string m) { <div class="alert alert-success" role="status">✓ @m</div> }
+    <form asp-action="Recuperar" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="mb-3"><label asp-for="Correo" class="form-label"></label><input asp-for="Correo" class="form-control form-control-lg" autocomplete="email" /><span asp-validation-for="Correo" class="text-danger"></span></div>
+        <button class="btn btn-primary w-100 btn-lg" type="submit" data-texto-cargando="Enviando…">Enviar enlace</button>
+    </form>
+    <div class="text-center mt-3"><a asp-action="Login">Volver al inicio de sesión</a></div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

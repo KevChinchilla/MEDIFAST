@@ -1,0 +1,10 @@
+@model AgendaCitaViewModel
+@if (Model.PuedeRegistrarAsistencia)
+{
+    <button type="button" class="btn btn-sm btn-outline-success" data-asistencia-medico="4" data-id="@Model.CitaId" data-paciente="@Model.Paciente">Atendida</button>
+    <button type="button" class="btn btn-sm btn-outline-warning" data-asistencia-medico="5" data-id="@Model.CitaId" data-paciente="@Model.Paciente">No asistió</button>
+}
+else if (Model.Activa)
+{
+    <span class="small text-muted">Asistencia desde las @Model.FechaHoraInicio.ToString("HH:mm")</span>
+}

@@ -1,0 +1,95 @@
+@model InicioViewModel
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Inicio";
+    var sesion = HttpContextAccessor.HttpContext?.Session;
+    var expiraToken = DateTimeOffset.TryParse(sesion?.GetString("TokenExpiraUtc"), out var venceToken) && venceToken > DateTimeOffset.UtcNow;
+    var usuarioAutenticado = !string.IsNullOrWhiteSpace(sesion?.GetString("UsuarioId"))
+        && !string.IsNullOrWhiteSpace(HttpContextAccessor.HttpContext?.Request.Cookies["MediFastToken"])
+        && expiraToken;
+    var rolesActuales = (sesion?.GetString("Roles") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var paciente = rolesActuales.Contains("Paciente", StringComparer.OrdinalIgnoreCase);
+    var administrador = rolesActuales.Contains("Administrador", StringComparer.OrdinalIgnoreCase);
+    var medico = rolesActuales.Contains("Medico", StringComparer.OrdinalIgnoreCase);
+}
+<div class="mb-4">
+    <span class="eyebrow">Bienvenido a MediFast</span>
+    <h1 class="mb-1">Panel de inicio</h1>
+    <p class="text-muted mb-0">Encuentre servicios, médicos y citas desde un solo lugar.</p>
+</div>
+@if (paciente && usuarioAutenticado)
+{
+    <section class="content-card mf-ancho-completo mb-4" aria-labelledby="tituloProximas">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 id="tituloProximas" class="h5 mb-0">Sus próximas citas</h2>
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Citas" asp-action="Index">Ver todas</a>
+        </div>
+        @if (!Model.ProximasCitas.Any())
+        {
+            <p class="mb-0 d-flex align-items-center gap-2">@Iconos.Calendario("mf-icono-vacio-sm")<span>Aún no tiene citas próximas. <a asp-controller="Citas" asp-action="Agendar">¿Desea agendar una?</a></span></p>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var c in Model.ProximasCitas)
+                {
+                    <div class="col-md-4">
+                        <a class="mf-proxima-cita d-block text-decoration-none h-100" asp-controller="Citas" asp-action="Detalle" asp-route-id="@c.CitaId">
+                            <span class="mf-proxima-fecha">@c.FechaHoraInicio.ToString("dd MMM", VistaHelper.CulturaCr)</span>
+                            <strong class="d-block mt-2">@c.Servicio</strong>
+                            <span class="d-block small text-muted">@c.FechaHoraInicio.ToString("dddd HH:mm", VistaHelper.CulturaCr) · @c.Medico</span>
+                            <span class="d-block small text-muted">@c.Clinica</span>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}
+<section class="hero-medifast mb-4">
+    <div class="mf-hero-fondo" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="row align-items-center g-4 position-relative">
+        <div class="col-lg-7">
+            <span class="badge text-bg-light mb-3 mf-hero-entrada"><span class="mf-punto-vivo" aria-hidden="true"></span>Servicios médicos · Atención accesible</span>
+            <h2 class="display-5 fw-bold mf-hero-entrada">Tu salud, en buenas manos y <span class="mf-texto-degradado">a un clic.</span></h2>
+            <p class="lead mb-4 mf-hero-entrada">Consulta especialistas, encuentra clínicas y organiza tus citas médicas sin complicaciones.</p>
+            <div class="d-flex flex-wrap gap-2 mf-hero-entrada">
+                <a class="btn btn-light btn-lg mf-btn-brillo" asp-controller="Catalogos" asp-action="Medicos">Ver profesionales</a>
+                @if (!usuarioAutenticado)
+                {
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Cuenta" asp-action="Registro">Crear mi cuenta</a>
+                }
+                else if (paciente)
+                {
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Citas" asp-action="Agendar">Agendar una cita</a>
+                }
+                else if (administrador)
+                {
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Admin" asp-action="Index">Abrir administración</a>
+                }
+                else if (medico)
+                {
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Medico" asp-action="Index">Abrir mi consulta</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="hero-card mf-hero-tarjeta">
+                @Iconos.Latido("mf-ecg mf-bucle")
+                <div class="eyebrow">Todo en un lugar</div>
+                <h3 class="h5 mb-3">Lo que puedes hacer</h3>
+                <ul class="list-unstyled mb-0 d-grid gap-2 mf-lista-check">
+                    <li>✓ Explorar servicios y especialidades</li>
+                    <li>✓ Encontrar clínicas y médicos</li>
+                    <li>✓ Agendar y consultar tus citas</li>
+                    <li>✓ Actualizar tu perfil de usuario</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+<section class="row g-3" aria-label="Accesos rápidos">
+    <div class="col-lg-4 col-md-6"><article class="card h-100"><div class="card-body p-4"><div class="feature-icon" aria-hidden="true">✚</div><h3 class="h5">Servicios</h3><p class="text-muted">Consulta la duración, especialidad y precio de los servicios de atención.</p><a asp-controller="Catalogos" asp-action="Servicios" class="btn btn-outline-primary btn-sm">Ver servicios</a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="card h-100"><div class="card-body p-4"><div class="feature-icon" aria-hidden="true">⌘</div><h3 class="h5">Clínicas</h3><p class="text-muted">Encuentra información de las sedes y sus datos de contacto.</p><a asp-controller="Catalogos" asp-action="Clinicas" class="btn btn-outline-primary btn-sm">Ver clínicas</a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="card h-100"><div class="card-body p-4"><div class="feature-icon" aria-hidden="true">♙</div><h3 class="h5">Médicos</h3><p class="text-muted">Revisa los especialistas y elige la atención que necesitas.</p><a asp-controller="Catalogos" asp-action="Medicos" class="btn btn-outline-primary btn-sm">Ver médicos</a></div></article></div>
+</section>

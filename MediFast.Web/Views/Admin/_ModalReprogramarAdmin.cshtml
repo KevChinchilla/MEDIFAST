@@ -1,0 +1,21 @@
+<div class="modal fade" id="modalReprogramar" tabindex="-1" aria-labelledby="modalReprogramarTitulo" aria-modal="true" role="dialog"
+     data-url-disponibilidad="@Url.Action("DisponibilidadCita", "Admin")">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="modalReprogramarTitulo">Reprogramar cita</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p id="reprogramarResumen" class="fw-semibold"></p>
+                <p class="small text-muted">Se mantienen el servicio, el médico y la clínica. El administrador no tiene la restricción de 2 horas para la cita actual, pero la nueva fecha debe estar disponible.</p>
+                <div id="selectorHorariosAdmin" class="mf-selector-horarios"></div>
+                <p id="horarioElegidoAdmin" class="fw-bold text-success mt-2" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="confirmarReprogramacion" disabled>Guardar nueva fecha</button>
+            </div>
+        </div>
+    </div>
+</div>

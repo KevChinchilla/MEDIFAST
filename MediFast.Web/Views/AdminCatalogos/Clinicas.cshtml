@@ -1,0 +1,39 @@
+@model CatalogoAdminPagina<AdminClinicaViewModel>
+@{ ViewData["Title"] = "Clínicas"; }
+<partial name="_EncabezadoCatalogo" model='("Clínicas", "Sedes de atención con su ubicación y contacto.", "Nueva clínica", "tablaCatalogo")' />
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaCatalogo" data-tabla-interactiva>
+        <thead><tr><th scope="col" data-ordenar="nombre">Nombre</th><th scope="col" data-ordenar="provincia">Ubicación</th><th scope="col">Teléfono</th><th scope="col" data-ordenar="citas" data-tipo="numero">Citas futuras</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Registros)
+        {
+            <tr class="@(r.Activo ? "" : "mf-fila-inactiva")" data-texto="@r.Nombre @r.Provincia @r.Canton @r.DireccionExacta" data-nombre="@r.Nombre" data-provincia="@r.Provincia" data-citas="@r.CitasFuturas" data-estado="@(r.Activo ? "activo" : "inactivo")">
+                <td><strong>@r.Nombre</strong><div class="small text-muted">@r.DireccionExacta</div></td><td>@r.Provincia, @r.Canton</td><td>@(r.Telefono ?? "-")</td><td>@r.CitasFuturas</td>
+                <td><span data-badge-estado class="badge @(r.Activo ? "text-bg-success" : "text-bg-secondary")">@(r.Activo ? "Activo" : "Inactivo")</span></td>
+                <td><partial name="_AccionesFila" model='("clinicas", r.ClinicaId, r.Nombre, r.Activo, VistaHelper.Json(new { r.ClinicaId, r.Nombre, r.Provincia, r.Canton, r.DireccionExacta, r.Telefono, r.UrlMapa }), "Editar clínica")' /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<div class="modal fade" id="modalCatalogo" tabindex="-1" aria-labelledby="modalCatalogoTitulo" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <form id="formCatalogo" asp-action="GuardarClinica" method="post" data-ajax novalidate>
+            <div class="modal-header"><h2 class="modal-title h5" id="modalCatalogoTitulo">Clínica</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" data-error-general hidden role="alert" tabindex="-1"></div>
+                <input type="hidden" name="ClinicaId" value="0" data-campo-id />
+                <div class="row g-3">
+                    <div class="col-12"><label class="form-label mf-requerido" for="cliNombre">Nombre</label><input id="cliNombre" name="Nombre" class="form-control" required minlength="2" maxlength="120" /><div class="invalid-feedback d-block" data-error-para="Nombre"></div></div>
+                    <div class="col-md-6"><label class="form-label mf-requerido" for="cliProvincia">Provincia</label><select id="cliProvincia" name="Provincia" class="form-select" required><option value="">Seleccione</option>@foreach (var p in AdminClinicaViewModel.Provincias){<option>@p</option>}</select><div class="invalid-feedback d-block" data-error-para="Provincia"></div></div>
+                    <div class="col-md-6"><label class="form-label mf-requerido" for="cliCanton">Cantón</label><input id="cliCanton" name="Canton" class="form-control" required minlength="2" maxlength="60" /><div class="invalid-feedback d-block" data-error-para="Canton"></div></div>
+                    <div class="col-12"><label class="form-label mf-requerido" for="cliDireccion">Dirección exacta</label><textarea id="cliDireccion" name="DireccionExacta" class="form-control" rows="2" required minlength="5" maxlength="250"></textarea><div class="invalid-feedback d-block" data-error-para="DireccionExacta"></div></div>
+                    <div class="col-md-6"><label class="form-label" for="cliTelefono">Teléfono</label><input id="cliTelefono" name="Telefono" class="form-control" data-mascara="telefono" placeholder="2222-3333" pattern="\d{4}-?\d{4}" /><div class="invalid-feedback d-block" data-error-para="Telefono"></div></div>
+                    <div class="col-md-6"><label class="form-label" for="cliMapa">Enlace al mapa</label><input id="cliMapa" name="UrlMapa" type="url" class="form-control" maxlength="400" placeholder="https://maps.google.com/..." /><div class="invalid-feedback d-block" data-error-para="UrlMapa"></div></div>
+                </div>
+            </div>
+            <partial name="_PieModal" />
+        </form>
+    </div></div>
+</div>
+@section Scripts { <script src="~/js/admin.js" asp-append-version="true"></script> }

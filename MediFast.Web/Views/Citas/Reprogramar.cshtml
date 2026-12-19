@@ -1,0 +1,33 @@
+@model ReprogramarCitaViewModel
+@{ ViewData["Title"] = "Reprogramar cita"; var c = Model.Cita; }
+<nav aria-label="Ruta de navegación"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Mis citas</a></li><li class="breadcrumb-item"><a asp-action="Detalle" asp-route-id="@Model.CitaId">Cita #@Model.CitaId</a></li><li class="breadcrumb-item active" aria-current="page">Reprogramar</li></ol></nav>
+<div class="content-card mx-auto mf-asistente">
+    <span class="eyebrow">Cambiar fecha</span>
+    <h1>Reprogramar cita</h1>
+    @if (c is not null)
+    {
+        <div class="alert alert-info" role="status">
+            <strong>Fecha actual:</strong> @VistaHelper.FechaLarga(c.FechaHoraInicio) a las @c.FechaHoraInicio.ToString("HH:mm")<br />
+            @c.Servicio · @c.Medico · @c.Clinica
+        </div>
+    }
+    <p class="text-muted">El servicio, el médico y la clínica se mantienen. Elija un nuevo horario disponible.</p>
+    <form asp-action="Reprogramar" method="post" id="formReprogramar"
+          data-url-disponibilidad="@Url.Action("Disponibilidad", "Citas")"
+          data-medico="@c?.MedicoId" data-clinica="@c?.ClinicaId" data-servicio="@c?.ServicioId">
+        <input asp-for="CitaId" type="hidden" />
+        <input asp-for="NuevaFechaHoraInicio" id="nuevaFecha" type="hidden" value="@Model.NuevaFechaHoraInicio?.ToString("yyyy-MM-ddTHH:mm")" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div id="selectorHorarios" class="mf-selector-horarios"></div>
+        <span asp-validation-for="NuevaFechaHoraInicio" class="text-danger d-block"></span>
+        <p id="horarioElegido" class="fw-bold text-success mt-2" hidden></p>
+        <div class="d-flex gap-2 flex-wrap mt-3">
+            <button class="btn btn-primary btn-lg" type="submit" data-texto-cargando="Guardando…">Guardar nueva fecha</button>
+            <a class="btn btn-outline-secondary btn-lg" asp-action="Detalle" asp-route-id="@Model.CitaId">Volver</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <script src="~/js/horarios.js" asp-append-version="true"></script>
+    <script src="~/js/reprogramar.js" asp-append-version="true"></script>
+}

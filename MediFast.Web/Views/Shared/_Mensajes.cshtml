@@ -1,0 +1,25 @@
+@if (TempData["Mensaje"] is string mensaje && !string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert alert-success alert-dismissible fade show d-flex gap-2" role="status">
+        @Iconos.Check("mf-icono-alerta")<span>@mensaje</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+@if (TempData["Advertencia"] is string advertencia && !string.IsNullOrWhiteSpace(advertencia))
+{
+    <div class="alert alert-warning alert-dismissible fade show d-flex gap-2" role="alert">
+        @Iconos.Alerta("mf-icono-alerta")<span>@advertencia</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+@if (TempData["Error"] is string error && !string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger alert-dismissible fade show d-flex gap-2" role="alert">
+        @Iconos.Error("mf-icono-alerta")<span>@error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+@if (ViewBag.Error is string errorVista && !string.IsNullOrWhiteSpace(errorVista))
+{
+    <div class="alert alert-danger d-flex gap-2" role="alert">@Iconos.Error("mf-icono-alerta")<span>@errorVista</span></div>
+}

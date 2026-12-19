@@ -1,0 +1,51 @@
+@{ ViewData["Title"] = "Ayuda"; }
+@functions {
+    private static readonly (string Pregunta, string Respuesta)[] Preguntas =
+    [
+        ("¿Cómo creo una cuenta?", "Seleccione «Crear cuenta», complete sus datos y elija una contraseña de al menos 8 caracteres con una mayúscula, una minúscula y un número. El medidor bajo la contraseña le indica qué falta."),
+        ("¿Cómo agendo una cita?", "Inicie sesión y seleccione «Agendar cita». El asistente le pide, un paso a la vez: el servicio, la clínica, el médico y un horario libre. Al final revisa el resumen y confirma. Le llegará un correo de confirmación."),
+        ("¿Por qué no veo horarios disponibles?", "Solo se muestran espacios realmente libres, con al menos 2 horas y como máximo 90 días de anticipación. Use «Semana siguiente» para buscar más adelante, o pruebe otra clínica o médico."),
+        ("¿Cómo reprogramo o cancelo una cita?", "En «Mis citas» abra la cita y seleccione «Reprogramar» o «Cancelar». Puede hacerlo hasta 2 horas antes del inicio. Si falta menos tiempo, comuníquese con la clínica."),
+        ("¿Dónde veo mis citas anteriores?", "En «Mis citas», pestaña «Historial». En el detalle de cada cita verá todos los cambios que tuvo."),
+        ("Olvidé mi contraseña", "En la pantalla de inicio de sesión seleccione «¿Olvidó su contraseña?». Si el correo está registrado, recibirá un enlace válido por 30 minutos y de un solo uso."),
+        ("Mi cuenta está bloqueada", "Por seguridad, después de 5 intentos fallidos la cuenta se bloquea 15 minutos. Espere ese tiempo o recupere su contraseña."),
+        ("¿Cómo agrando el texto?", "En «Mi perfil» active «Usar texto ampliado». También puede usar el zoom del navegador (Ctrl y la tecla +)."),
+        ("Soy médico, ¿cómo entro a mi agenda?", "El administrador le crea la cuenta desde Catálogos > Médicos con el botón «Cuenta». Al iniciar sesión entra directo a «Mi consulta», donde ve sus citas de hoy, las próximas y las que falta marcar."),
+        ("Soy médico, ¿cómo bloqueo un horario?", "En «Mi semana» haga clic en un espacio verde, o use «Bloquear horario». Puede bloquear unas horas, el día completo o varios días seguidos (hasta 14). Los pacientes dejan de ver esos espacios. Si ya hay citas en ese rango, pida al administrador que las reprograme primero."),
+        ("Soy médico, ¿cómo registro si el paciente vino?", "Después de la hora de inicio aparecen los botones «Atendida» y «No asistió» en su panel y en «Mi agenda». El cambio queda en el historial de la cita."),
+    ];
+}
+<div class="content-card mx-auto">
+    <span class="eyebrow">Soporte</span>
+    <h1>Ayuda</h1>
+    <p class="text-muted">Guías rápidas y preguntas frecuentes.</p>
+    <div class="mb-3"><label class="form-label" for="buscarAyuda">Buscar en la ayuda</label><input id="buscarAyuda" type="search" class="form-control" placeholder="Por ejemplo: cancelar" /></div>
+    <div class="accordion" id="faq">
+        @for (var i = 0; i < Preguntas.Length; i++)
+        {
+            var (pregunta, respuesta) = Preguntas[i];
+            <div class="accordion-item mf-faq" data-texto="@pregunta @respuesta">
+                <h2 class="accordion-header"><button class="accordion-button @(i == 0 ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#f@(i)" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="f@(i)">@pregunta</button></h2>
+                <div id="f@(i)" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#faq"><div class="accordion-body">@respuesta</div></div>
+            </div>
+        }
+    </div>
+    <p id="ayudaSinResultados" class="alert alert-info mt-3" hidden role="status">No encontramos resultados con esos filtros. Pruebe quitando alguno.</p>
+    <div class="alert alert-light border mt-4 mb-0" role="note"><strong>Soporte (ficticio):</strong> soporte@medifast.test · 2200-0000, lunes a viernes de 8:00 a 17:00.</div>
+</div>
+@section Scripts {
+    <script>
+        // Búsqueda instantánea en las preguntas frecuentes.
+        const buscar = document.getElementById('buscarAyuda');
+        buscar.addEventListener('input', () => {
+            const texto = MF.normalizar(buscar.value);
+            let visibles = 0;
+            document.querySelectorAll('.mf-faq').forEach(item => {
+                const coincide = !texto || MF.normalizar(item.dataset.texto).includes(texto);
+                item.hidden = !coincide;
+                if (coincide) visibles++;
+            });
+            document.getElementById('ayudaSinResultados').hidden = visibles > 0;
+        });
+    </script>
+}

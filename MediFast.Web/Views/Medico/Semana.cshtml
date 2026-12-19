@@ -1,0 +1,90 @@
+@model SemanaAgendaViewModel
+@{
+    ViewData["Title"] = "Mi semana";
+    var tramos = Model.Dias.SelectMany(d => d.Tramos).ToList();
+    // Rango de horas que se dibuja: de la primera franja a la última de la semana
+    var horaMin = tramos.Any() ? tramos.Min(t => t.Inicio.TimeOfDay.TotalMinutes) : 8 * 60;
+    var horaMax = tramos.Any() ? tramos.Max(t => t.Fin.Date > t.Inicio.Date ? 24 * 60 : t.Fin.TimeOfDay.TotalMinutes) : 16 * 60;
+    horaMin = Math.Floor(horaMin / 60) * 60;
+    horaMax = Math.Max(horaMin + 60, Math.Ceiling(horaMax / 60) * 60);
+    var totalMin = horaMax - horaMin;
+    var libresSemana = Model.Dias.Sum(d => d.MinutosLibres);
+    string Pos(TramoAgendaViewModel t)
+    {
+        var ini = t.Inicio.TimeOfDay.TotalMinutes;
+        var fin = t.Fin.Date > t.Inicio.Date ? 24 * 60 : t.Fin.TimeOfDay.TotalMinutes;
+        var top = (ini - horaMin) / totalMin * 100;
+        var alto = Math.Max(2.5, (fin - ini) / totalMin * 100);
+        return $"top:{top.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%;height:{alto.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    }
+}
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div>
+        <span class="eyebrow">Mi consulta</span>
+        <h1 class="mb-1">Mi semana</h1>
+        <p class="text-muted mb-0">Del @Model.Desde.ToString("d 'de' MMMM", VistaHelper.CulturaCr) al @Model.Hasta.ToString("d 'de' MMMM 'de' yyyy", VistaHelper.CulturaCr) · @(libresSemana / 60) h @(libresSemana % 60) min disponibles para los pacientes.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-outline-secondary" asp-action="Semana" asp-route-desde="@Model.Desde.AddDays(-7).ToString("yyyy-MM-dd")">‹ Anterior</a>
+        <a class="btn btn-outline-secondary" asp-action="Semana">Esta semana</a>
+        <a class="btn btn-outline-secondary" asp-action="Semana" asp-route-desde="@Model.Desde.AddDays(7).ToString("yyyy-MM-dd")">Siguiente ›</a>
+        <button type="button" class="btn btn-primary" data-nuevo-bloqueo>Bloquear horario</button>
+    </div>
+</div>
+
+<div class="mf-leyenda mb-3" aria-label="Leyenda">
+    <span><i class="mf-tramo-muestra mf-tramo-Libre"></i>Disponible (clic para bloquear)</span>
+    <span><i class="mf-tramo-muestra mf-tramo-Cita"></i>Cita</span>
+    <span><i class="mf-tramo-muestra mf-tramo-Bloqueo"></i>Bloqueado</span>
+    <span><i class="mf-tramo-muestra mf-tramo-Pasado"></i>Ya pasó</span>
+</div>
+
+<div class="mf-semana content-card mf-ancho-completo">
+    <div class="mf-semana-horas" aria-hidden="true">
+        @for (var h = horaMin; h <= horaMax; h += 60)
+        {
+            <span style="top:@(((h - horaMin) / totalMin * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">@((int)(h / 60)):00</span>
+        }
+    </div>
+    @foreach (var d in Model.Dias)
+    {
+        var esHoy = d.Fecha.Date == DateTime.Today;
+        <section class="mf-semana-dia @(esHoy ? "mf-hoy" : "")" aria-label="@VistaHelper.FechaLarga(d.Fecha)">
+            <header class="mf-semana-cabecera">
+                <strong>@d.Fecha.ToString("ddd d", VistaHelper.CulturaCr)</strong>
+                <span class="small text-muted">@(d.Clinica ?? "No atiende")</span>
+                @if (d.MinutosLibres > 0) { <span class="badge text-bg-success-subtle text-success-emphasis">@(d.MinutosLibres / 60)h @(d.MinutosLibres % 60 > 0 ? $"{d.MinutosLibres % 60}m" : "") libres</span> }
+            </header>
+            <div class="mf-semana-cuerpo">
+                @if (!d.Tramos.Any()) { <div class="mf-semana-vacio">Sin horario</div> }
+                @foreach (var t in d.Tramos)
+                {
+                    var rango = $"{t.Inicio:HH:mm}–{(t.Fin.Date > t.Inicio.Date ? "24:00" : t.Fin.ToString("HH:mm"))}";
+                    if (t.Tipo == "Libre")
+                    {
+                        <button type="button" class="mf-tramo mf-tramo-Libre" style="@Pos(t)" data-bloquear-tramo data-fecha="@t.Inicio.ToString("yyyy-MM-dd")" data-desde="@t.Inicio.ToString("HH:mm")" data-hasta="@t.Fin.ToString("HH:mm")" title="Bloquear @rango">
+                            <span>@rango</span><small>Disponible</small>
+                        </button>
+                    }
+                    else if (t.Tipo == "Bloqueo")
+                    {
+                        <div class="mf-tramo mf-tramo-Bloqueo" style="@Pos(t)">
+                            <span>@rango</span><small>@(t.Detalle ?? "Bloqueado")</small>
+                            <button type="button" class="btn btn-sm btn-link p-0 mf-tramo-accion" data-quitar-bloqueo data-id="@t.BloqueoId" data-rango="@t.Inicio.ToString("dd/MM") @rango">Quitar</button>
+                        </div>
+                    }
+                    else if (t.Tipo == "Cita")
+                    {
+                        <div class="mf-tramo mf-tramo-Cita" style="@Pos(t)" title="@t.Titulo · @t.Detalle"><span>@rango</span><small>@t.Titulo</small></div>
+                    }
+                    else
+                    {
+                        <div class="mf-tramo mf-tramo-Pasado" style="@Pos(t)" aria-hidden="true"></div>
+                    }
+                }
+            </div>
+        </section>
+    }
+</div>
+<partial name="_ModalBloqueo" />
+@section Scripts { <script src="~/js/medico.js" asp-append-version="true"></script> }

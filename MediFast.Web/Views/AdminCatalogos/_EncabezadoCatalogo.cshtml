@@ -1,0 +1,12 @@
+@model (string Titulo, string Descripcion, string BotonNuevo, string TablaId)
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
+    <div><span class="eyebrow">Catálogos</span><h1 class="mb-1">@Model.Titulo</h1><p class="text-muted mb-0">@Model.Descripcion</p></div>
+    <button type="button" class="btn btn-primary" data-nuevo="@Model.BotonNuevo">+ @Model.BotonNuevo</button>
+</div>
+<div class="content-card mf-ancho-completo mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label" for="buscar@(Model.TablaId)">Buscar</label><input id="buscar@(Model.TablaId)" type="search" class="form-control" data-tabla-buscar="#@Model.TablaId" /></div>
+        <div class="col-md-3"><label class="form-label" for="estado@(Model.TablaId)">Estado</label><select id="estado@(Model.TablaId)" class="form-select" data-tabla-filtro="#@Model.TablaId" data-columna="estado"><option value="">Todos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option></select></div>
+        <div class="col-md-3 text-md-end small text-muted" data-tabla-info="#@Model.TablaId" aria-live="polite"></div>
+    </div>
+</div>

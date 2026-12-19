@@ -1,0 +1,50 @@
+@model AdminCitasPagina
+@{ ViewData["Title"] = "Citas"; var f = Model.Filtro; var ahora = DateTime.Now; }
+<div class="mb-4"><span class="eyebrow">Administración</span><h1>Supervisión de citas</h1><p class="text-muted mb-0">Filtre la agenda, registre asistencia, reprograme o cancele. Cada cambio queda en el historial y se notifica al paciente.</p></div>
+
+<form method="get" asp-action="Citas" class="content-card mf-ancho-completo mb-3" aria-label="Filtros de citas">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="desde">Desde</label><input id="desde" name="desde" type="date" class="form-control" value="@f.Desde?.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" class="form-control" value="@f.Hasta?.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="clinicaId">Clínica</label><select id="clinicaId" name="clinicaId" class="form-select"><option value="">Todas</option>@foreach (var c in Model.Clinicas){<option value="@c.ClinicaId" selected="@(f.ClinicaId == c.ClinicaId)">@c.Nombre</option>}</select></div>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="medicoId">Médico</label><select id="medicoId" name="medicoId" class="form-select"><option value="">Todos</option>@foreach (var m in Model.Medicos){<option value="@m.MedicoId" selected="@(f.MedicoId == m.MedicoId)">@m.NombreCompleto</option>}</select></div>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="estadoCitaId">Estado</label><select id="estadoCitaId" name="estadoCitaId" class="form-select"><option value="">Todos</option>@foreach (var e in Model.Estados){<option value="@e.EstadoCitaId" selected="@(f.EstadoCitaId == e.EstadoCitaId)">@e.Nombre</option>}</select></div>
+        <div class="col-sm-6 col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1" type="submit">Filtrar</button><a class="btn btn-outline-secondary" asp-action="Citas" asp-route-todas="1" title="Quitar filtros y ver todas las citas" aria-label="Quitar filtros">✕</a></div>
+    </div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div class="flex-grow-1" style="max-width:420px"><label class="visually-hidden" for="buscarCita">Buscar paciente o servicio</label><input id="buscarCita" type="search" class="form-control" placeholder="Buscar paciente, servicio o número de cita" data-tabla-buscar="#tablaCitas" /></div>
+    <div class="d-flex align-items-center gap-2"><span class="small text-muted" data-tabla-info="#tablaCitas" aria-live="polite"></span><button type="button" class="btn btn-outline-secondary btn-sm" data-exportar-csv="#tablaCitas" data-archivo="citas">⬇ Exportar a Excel (CSV)</button></div>
+</div>
+
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaCitas" data-tabla-interactiva data-por-pagina="15">
+        <thead><tr><th scope="col" data-ordenar="numero" data-tipo="numero">#</th><th scope="col" data-ordenar="fecha" data-tipo="fecha">Fecha</th><th scope="col" data-ordenar="paciente">Paciente</th><th scope="col">Servicio y médico</th><th scope="col">Clínica</th><th scope="col">Estado</th><th scope="col" data-csv="no">Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Citas)
+        {
+            <tr data-texto="@c.CitaId @c.Paciente @c.CorreoPaciente @c.Servicio @c.Medico" data-numero="@c.CitaId" data-fecha="@c.FechaHoraInicio.Ticks" data-paciente="@c.Paciente">
+                <td>@c.CitaId</td>
+                <td><strong>@c.FechaHoraInicio.ToString("dd/MM/yyyy")</strong><br />@c.FechaHoraInicio.ToString("HH:mm")–@c.FechaHoraFin.ToString("HH:mm")</td>
+                <td>@c.Paciente<br /><span class="small text-muted">@c.CorreoPaciente</span></td>
+                <td>@c.Servicio<br /><span class="small text-muted">@c.Medico</span></td>
+                <td>@c.Clinica</td>
+                <td><span class="badge @VistaHelper.ClaseEstado(c.Estado)"><span aria-hidden="true">@VistaHelper.IconoEstado(c.Estado)</span> @c.Estado</span></td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="DetalleCita" asp-route-id="@c.CitaId">Detalle</a>
+                        @if (c.EsActiva)
+                        {
+                            <partial name="_AccionesCitaAdmin" model="c" />
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@if (!Model.Citas.Any()) { <div class="alert alert-info mt-3" role="status">No encontramos citas con esos filtros. Pruebe quitando alguno.</div> }
+<partial name="_ModalReprogramarAdmin" />
+@section Scripts { <script src="~/js/horarios.js" asp-append-version="true"></script><script src="~/js/admin.js" asp-append-version="true"></script> }

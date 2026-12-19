@@ -1,0 +1,5 @@
+@model (string Catalogo, int Id, string Nombre, bool Activo, string Registro, string TituloEditar)
+<div class="d-flex gap-1 flex-wrap">
+    <button type="button" class="btn btn-sm btn-outline-primary" data-editar="@Model.TituloEditar" data-registro="@Model.Registro">Editar</button>
+    <button type="button" class="btn btn-sm @(Model.Activo ? "btn-outline-danger" : "btn-outline-success")" data-cambiar-estado data-catalogo="@Model.Catalogo" data-id="@Model.Id" data-nombre="@Model.Nombre" data-activo="@(Model.Activo ? "true" : "false")">@(Model.Activo ? "Desactivar" : "Activar")</button>
+</div>

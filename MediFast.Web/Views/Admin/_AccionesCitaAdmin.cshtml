@@ -1,0 +1,9 @@
+@model AdminCitaViewModel
+@if (Model.FechaHoraInicio <= DateTime.Now)
+{
+    <button type="button" class="btn btn-sm btn-outline-success" data-asistencia="4" data-id="@Model.CitaId">Atendida</button>
+    <button type="button" class="btn btn-sm btn-outline-warning" data-asistencia="5" data-id="@Model.CitaId">No asistió</button>
+}
+<button type="button" class="btn btn-sm btn-outline-primary" data-reprogramar-cita data-id="@Model.CitaId" data-paciente="@Model.Paciente"
+        data-descripcion="@Model.Servicio · @Model.FechaHoraInicio.ToString("dd/MM/yyyy HH:mm")" data-medico="@Model.MedicoId" data-clinica="@Model.ClinicaId" data-servicio="@Model.ServicioId">Reprogramar</button>
+<button type="button" class="btn btn-sm btn-outline-danger" data-cancelar-cita data-id="@Model.CitaId" data-paciente="@Model.Paciente">Cancelar</button>

@@ -1,0 +1,52 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Administración";
+    var maximo = Math.Max(1, Model.CitasPorEstado.Select(c => c.Cantidad).DefaultIfEmpty(0).Max());
+}
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div><span class="eyebrow">Panel administrativo</span><h1 class="mb-1">Resumen general</h1><p class="text-muted mb-0">Información actual del sistema MediFast.</p></div>
+    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" asp-action="Citas">Supervisar citas</a><a class="btn btn-outline-primary" asp-action="Usuarios">Gestionar usuarios</a></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><a class="metric-card d-block text-decoration-none" asp-action="Citas" asp-route-desde="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-hasta="@DateTime.Today.ToString("yyyy-MM-dd")"><span>Citas de hoy</span><strong>@Model.CitasHoy</strong><small class="text-muted">Agendadas o reprogramadas</small></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="metric-card d-block text-decoration-none" asp-action="Citas"><span>Citas futuras</span><strong>@Model.CitasFuturas</strong><small class="text-muted">Activas desde ahora</small></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="metric-card d-block text-decoration-none" asp-action="Usuarios"><span>Usuarios activos</span><strong>@Model.UsuariosActivos</strong><small class="text-muted">@Model.Pacientes pacientes registrados</small></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="metric-card d-block text-decoration-none" asp-controller="AdminCatalogos" asp-action="Medicos"><span>Médicos activos</span><strong>@Model.MedicosActivos</strong><small class="text-muted">en @Model.ClinicasActivas clínicas activas</small></a></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <section class="content-card h-100" aria-labelledby="tituloEstados">
+            <h2 id="tituloEstados" class="h5 mb-3">Citas por estado</h2>
+            @foreach (var e in Model.CitasPorEstado)
+            {
+                var porcentaje = e.Cantidad * 100 / maximo;
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1"><span><span aria-hidden="true">@VistaHelper.IconoEstado(e.Estado)</span> @e.Estado</span><strong>@e.Cantidad</strong></div>
+                    <div class="progress" role="progressbar" aria-label="@e.Estado" aria-valuenow="@e.Cantidad" aria-valuemin="0" aria-valuemax="@maximo">
+                        <div class="progress-bar @VistaHelper.ClaseEstado(e.Estado)" style="width:@porcentaje%"></div>
+                    </div>
+                </div>
+            }
+            @if (!Model.CitasPorEstado.Any()) { <p class="text-muted mb-0">Sin datos de citas.</p> }
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="content-card h-100" aria-labelledby="tituloAuditoria">
+            <h2 id="tituloAuditoria" class="h5 mb-1">Auditoría de los últimos 7 días</h2>@Iconos.Latido("mf-ecg mf-ecg-tarjeta mf-bucle")
+            <ul class="list-unstyled d-grid gap-3 mb-3">
+                <li class="d-flex justify-content-between"><span>Correos fallidos</span><span class="badge @(Model.NotificacionesFallidas7Dias > 0 ? "text-bg-warning" : "text-bg-success")">@Model.NotificacionesFallidas7Dias</span></li>
+                <li class="d-flex justify-content-between"><span>Errores registrados</span><span class="badge @(Model.ErroresUltimos7Dias > 0 ? "text-bg-danger" : "text-bg-success")">@Model.ErroresUltimos7Dias</span></li>
+            </ul>
+            <a class="btn btn-outline-primary btn-sm" asp-action="Auditoria">Ver notificaciones y errores</a>
+            <hr />
+            <h3 class="h6">Accesos rápidos</h3>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light btn-sm" asp-controller="AdminCatalogos" asp-action="Horarios">Horarios</a>
+                <a class="btn btn-light btn-sm" asp-controller="AdminCatalogos" asp-action="Servicios">Servicios</a>
+                <a class="btn btn-light btn-sm" asp-controller="AdminCatalogos" asp-action="Clinicas">Clínicas</a>
+                <a class="btn btn-light btn-sm" asp-controller="AdminCatalogos" asp-action="Especialidades">Especialidades</a>
+                <a class="btn btn-light btn-sm" asp-controller="AdminCatalogos" asp-action="Paquetes">Paquetes</a>
+            </div>
+        </section>
+    </div>
+</div>

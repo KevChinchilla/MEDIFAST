@@ -1,0 +1,35 @@
+@model List<ClinicaViewModel>
+@{
+    ViewData["Title"] = "Clínicas";
+    var provincias = Model.Select(c => c.Provincia).Distinct().OrderBy(p => p).ToList();
+    var cantones = Model.Select(c => c.Canton).Distinct().OrderBy(c => c).ToList();
+}
+<div class="mb-4"><span class="eyebrow">Ubicaciones</span><h1>Clínicas y ubicaciones</h1><p class="text-muted mb-0">Datos de contacto de nuestras sedes (ubicaciones ficticias).</p></div>
+@if (Model.Any())
+{
+    <div class="content-card mb-4" data-filtro-lista="#listaClinicas">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label" for="buscarClinica">Buscar</label><input id="buscarClinica" type="search" class="form-control" placeholder="Nombre o dirección" data-filtro="texto" /></div>
+            <div class="col-md-3"><label class="form-label" for="filtroProvincia">Provincia</label><select id="filtroProvincia" class="form-select" data-filtro="provincia"><option value="">Todas</option>@foreach (var p in provincias){<option>@p</option>}</select></div>
+            <div class="col-md-3"><label class="form-label" for="filtroCanton">Cantón</label><select id="filtroCanton" class="form-select" data-filtro="canton"><option value="">Todos</option>@foreach (var c in cantones){<option>@c</option>}</select></div>
+            <div class="col-md-2"><button type="button" class="btn btn-outline-secondary w-100" data-filtro-limpiar>Limpiar</button></div>
+        </div>
+        <div class="small text-muted mt-2" data-filtro-contador aria-live="polite"></div>
+    </div>
+}
+<div class="row g-4" id="listaClinicas">
+@foreach (var item in Model)
+{
+    <div class="col-md-6 mf-item" data-texto="@item.Nombre @item.DireccionExacta @item.Canton @item.Provincia" data-provincia="@item.Provincia" data-canton="@item.Canton">
+        <article class="card h-100 border-0 shadow-sm"><div class="card-body p-4">
+            <h2 class="h4"><span aria-hidden="true">🏥</span> @item.Nombre</h2>
+            <p class="mb-1"><strong>@item.Provincia, @item.Canton</strong></p>
+            <p class="text-muted">@item.DireccionExacta</p>
+            <p class="mb-0"><span aria-hidden="true">☎</span> <span class="visually-hidden">Teléfono:</span> @if (!string.IsNullOrWhiteSpace(item.Telefono)) { <a href="tel:@item.Telefono.Replace("-", "")">@item.Telefono</a> } else { <span>No indicado</span> }</p>
+            @if (!string.IsNullOrWhiteSpace(item.UrlMapa)) { <a class="btn btn-outline-primary mt-3" href="@item.UrlMapa" target="_blank" rel="noopener">Abrir mapa <span class="visually-hidden">(se abre en otra pestaña)</span></a> }
+        </div></article>
+    </div>
+}
+</div>
+<div id="sinResultados" class="alert alert-info mt-3 d-flex align-items-center gap-2" role="status" hidden>@Iconos.Lupa("mf-icono-alerta")No encontramos resultados con esos filtros. Pruebe quitando alguno.</div>
+@if (!Model.Any() && ViewBag.Error is null) { <div class="alert alert-info" role="status">No encontramos clínicas activas.</div> }

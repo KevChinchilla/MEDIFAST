@@ -1,0 +1,56 @@
+@model PerfilViewModel
+@{ ViewData["Title"] = "Mi perfil"; }
+<div class="content-card mx-auto">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div><span class="eyebrow">Mi cuenta</span><h1>Mi perfil</h1><p class="text-muted mb-0">Mantenga sus datos de contacto actualizados.</p></div>
+        <a class="btn btn-outline-primary" asp-action="CambiarContrasena">Cambiar contraseña</a>
+    </div>
+    <form asp-action="Perfil" method="post">
+        <input asp-for="UsuarioId" type="hidden" />
+        <input asp-for="Correo" type="hidden" />
+        <input asp-for="TipoIdentificacion" type="hidden" />
+        <input asp-for="Identificacion" type="hidden" />
+        <input asp-for="FechaNacimiento" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <fieldset class="mb-4">
+            <legend class="h6 text-muted">Datos personales</legend>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="Nombre" class="form-label mf-requerido"></label><input asp-for="Nombre" class="form-control" /><span asp-validation-for="Nombre" class="text-danger"></span></div>
+                <div class="col-md-6"><label asp-for="Apellidos" class="form-label mf-requerido"></label><input asp-for="Apellidos" class="form-control" /><span asp-validation-for="Apellidos" class="text-danger"></span></div>
+                <div class="col-md-6"><label class="form-label" for="correoSoloLectura">Correo electrónico</label><input id="correoSoloLectura" class="form-control" value="@Model.Correo" readonly /><div class="form-text">El correo identifica su cuenta y no se puede cambiar.</div></div>
+                <div class="col-md-6"><label asp-for="Telefono" class="form-label">Teléfono</label><input asp-for="Telefono" class="form-control" data-mascara="telefono" placeholder="2222-3333" /><span asp-validation-for="Telefono" class="text-danger"></span></div>
+                @if (!string.IsNullOrWhiteSpace(Model.Identificacion))
+                {
+                    <div class="col-md-6"><label class="form-label" for="identificacionSoloLectura">Identificación</label><input id="identificacionSoloLectura" class="form-control" value="@Model.TipoIdentificacion · @Model.Identificacion" readonly /></div>
+                    <div class="col-md-6"><label class="form-label" for="nacimientoSoloLectura">Fecha de nacimiento</label><input id="nacimientoSoloLectura" class="form-control" value="@(Model.FechaNacimiento?.ToString("dd/MM/yyyy") ?? "No indicada")" readonly /></div>
+                }
+            </div>
+        </fieldset>
+        @if (!string.IsNullOrWhiteSpace(Model.Identificacion))
+        {
+            <fieldset class="mb-4">
+                <legend class="h6 text-muted">Contacto de emergencia</legend>
+                <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="ContactoEmergenciaNombre" class="form-label"></label><input asp-for="ContactoEmergenciaNombre" class="form-control" maxlength="100" /><span asp-validation-for="ContactoEmergenciaNombre" class="text-danger"></span></div>
+                    <div class="col-md-6"><label asp-for="ContactoEmergenciaTelefono" class="form-label"></label><input asp-for="ContactoEmergenciaTelefono" class="form-control" data-mascara="telefono" placeholder="2222-3333" /><span asp-validation-for="ContactoEmergenciaTelefono" class="text-danger"></span></div>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend class="h6 text-muted">Accesibilidad</legend>
+                <div class="form-check form-switch">
+                    <input asp-for="PreferenciaTextoAmpliado" class="form-check-input" role="switch" id="preferenciaTexto" />
+                    <label asp-for="PreferenciaTextoAmpliado" class="form-check-label" for="preferenciaTexto">Usar texto ampliado en todas las pantallas</label>
+                </div>
+                <div class="form-text">Puede probarlo ahora: el cambio se ve de inmediato y se guarda al presionar «Guardar cambios».</div>
+            </fieldset>
+        }
+        <button class="btn btn-primary mt-4" type="submit" data-texto-cargando="Guardando…">Guardar cambios</button>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Vista previa del texto ampliado
+        document.getElementById('preferenciaTexto')?.addEventListener('change', e => document.body.classList.toggle('mf-texto-ampliado', e.target.checked));
+    </script>
+}

@@ -1,0 +1,37 @@
+@model MedicoBloqueosViewModel
+@{ ViewData["Title"] = "Bloqueos de horario"; }
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div><span class="eyebrow">Mi consulta</span><h1 class="mb-1">Bloqueos de horario</h1><p class="text-muted mb-0">Espacios en los que no atiende. Sus horarios normales no cambian; solo se ocultan estos rangos al agendar.</p></div>
+    <button type="button" class="btn btn-primary" data-nuevo-bloqueo>Nuevo bloqueo</button>
+</div>
+@if (!Model.Bloqueos.Any() && ViewBag.Error is null)
+{
+    <div class="content-card text-center py-5">
+        <div class="mb-3">@Iconos.Calendario("mf-icono-vacio")</div>
+        <p class="lead mb-3">No tiene horarios bloqueados.</p>
+        <button type="button" class="btn btn-primary" data-nuevo-bloqueo>Bloquear un horario</button>
+    </div>
+}
+else
+{
+    <div class="table-responsive content-card p-0">
+        <table class="table table-hover align-middle mb-0" id="tablaBloqueos">
+            <thead><tr><th scope="col">Desde</th><th scope="col">Hasta</th><th scope="col">Duración</th><th scope="col">Motivo</th><th scope="col">Acciones</th></tr></thead>
+            <tbody>
+            @foreach (var b in Model.Bloqueos)
+            {
+                var dur = b.FechaHoraFin - b.FechaHoraInicio;
+                <tr>
+                    <td><strong>@b.FechaHoraInicio.ToString("dddd dd/MM/yyyy", VistaHelper.CulturaCr)</strong><br />@b.FechaHoraInicio.ToString("HH:mm")</td>
+                    <td><strong>@b.FechaHoraFin.ToString("dddd dd/MM/yyyy", VistaHelper.CulturaCr)</strong><br />@b.FechaHoraFin.ToString("HH:mm")</td>
+                    <td>@(dur.TotalDays >= 1 ? $"{(int)dur.TotalDays} d {dur.Hours} h" : $"{dur.Hours} h {dur.Minutes:00} min")</td>
+                    <td>@(b.Motivo ?? "-")</td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger" data-quitar-bloqueo data-id="@b.BloqueoId" data-rango="@b.FechaHoraInicio.ToString("dd/MM HH:mm") a @b.FechaHoraFin.ToString("dd/MM HH:mm")">Quitar</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+<partial name="_ModalBloqueo" />
+@section Scripts { <script src="~/js/medico.js" asp-append-version="true"></script> }

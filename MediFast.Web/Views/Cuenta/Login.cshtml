@@ -1,0 +1,24 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Iniciar sesión"; Layout = "_AuthLayout"; }
+<div class="auth-card mx-auto">
+    <h1 class="h2 text-center mb-2">Iniciar sesión</h1>
+    <p class="text-muted text-center mb-4">Ingrese a su cuenta MediFast.</p>
+    @if (ViewBag.Mensaje is string m && !string.IsNullOrWhiteSpace(m)) { <div class="alert alert-warning" role="alert">@m</div> }
+    <form asp-action="Login" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="Correo" class="form-label"></label>
+            <input asp-for="Correo" class="form-control form-control-lg" autocomplete="email" autofocus />
+            <span asp-validation-for="Correo" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Contrasena" class="form-label"></label>
+            <input asp-for="Contrasena" class="form-control form-control-lg" autocomplete="current-password" />
+            <span asp-validation-for="Contrasena" class="text-danger"></span>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" type="submit" data-texto-cargando="Verificando…">Ingresar</button>
+    </form>
+    <div class="d-flex justify-content-between mt-4"><a asp-action="Recuperar">¿Olvidó su contraseña?</a><a asp-action="Registro">Crear cuenta</a></div>
+    <div class="text-center mt-3"><a asp-controller="Home" asp-action="Index">← Volver al inicio</a></div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

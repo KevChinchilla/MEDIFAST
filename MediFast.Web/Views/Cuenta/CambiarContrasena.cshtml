@@ -1,0 +1,18 @@
+@model CambiarContrasenaViewModel
+@{ ViewData["Title"] = "Cambiar contraseña"; }
+<div class="content-card mx-auto mf-form-estrecho">
+    <span class="eyebrow">Seguridad de la cuenta</span>
+    <h1>Cambiar contraseña</h1>
+    <p class="text-muted">Por seguridad, después del cambio deberá iniciar sesión con la contraseña nueva. Le enviaremos un correo de aviso.</p>
+    <form asp-action="CambiarContrasena" method="post" data-confirm="¿Desea cambiar su contraseña? Se cerrará la sesión actual." data-confirm-titulo="Cambiar contraseña" data-confirm-boton="Sí, cambiar">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="mb-3"><label asp-for="ContrasenaActual" class="form-label"></label><input asp-for="ContrasenaActual" class="form-control" autocomplete="current-password" /><span asp-validation-for="ContrasenaActual" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="NuevaContrasena" class="form-label"></label><input asp-for="NuevaContrasena" class="form-control" autocomplete="new-password" data-fortaleza /><span asp-validation-for="NuevaContrasena" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="ConfirmarContrasena" class="form-label"></label><input asp-for="ConfirmarContrasena" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmarContrasena" class="text-danger"></span></div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-primary" type="submit" data-texto-cargando="Actualizando…">Actualizar contraseña</button>
+            <a class="btn btn-outline-secondary" asp-action="Perfil">Volver a mi perfil</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

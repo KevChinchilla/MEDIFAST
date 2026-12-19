@@ -1,0 +1,8 @@
+@{ ViewData["Title"] = "Error"; }
+<div class="text-center py-5">
+    <div class="mf-error-icono">@Iconos.Latido("mf-ecg mf-ecg-error")</div>
+    <h1>Ocurrió un problema inesperado</h1>
+    <p class="lead">Intente de nuevo. Si continúa, comparta este código con soporte:</p>
+    <code class="fs-5">@(ViewBag.CorrelacionId ?? "No disponible")</code>
+    <div class="mt-4"><a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a></div>
+</div>

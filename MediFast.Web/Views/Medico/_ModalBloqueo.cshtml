@@ -1,0 +1,47 @@
+<div class="modal fade" id="modalBloqueo" tabindex="-1" aria-labelledby="modalBloqueoTitulo" aria-modal="true" role="dialog">
+    <div class="modal-dialog"><div class="modal-content">
+        <form id="formBloqueo" asp-controller="Medico" asp-action="CrearBloqueo" method="post" novalidate>
+            <div class="modal-header"><h2 class="modal-title h5" id="modalBloqueoTitulo">Bloquear horario</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <p class="small text-muted">Mientras esté bloqueado, los pacientes no verán esos espacios al agendar. Si ya hay citas en ese rango, primero el administrador debe reprogramarlas.</p>
+                <div class="alert alert-danger" data-error-general hidden role="alert" tabindex="-1"></div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label mf-requerido" for="bloqueoFecha">Día</label>
+                        <input id="bloqueoFecha" type="date" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label mf-requerido" for="bloqueoDesde">Desde</label>
+                        <input id="bloqueoDesde" type="time" class="form-control" required step="300" value="08:00" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label mf-requerido" for="bloqueoHasta">Hasta</label>
+                        <input id="bloqueoHasta" type="time" class="form-control" required step="300" value="12:00" />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check"><input class="form-check-input" type="checkbox" id="bloqueoDiaCompleto" /><label class="form-check-label" for="bloqueoDiaCompleto">Todo el día</label></div>
+                        <div class="form-check"><input class="form-check-input" type="checkbox" id="bloqueoVariosDias" /><label class="form-check-label" for="bloqueoVariosDias">Varios días seguidos (vacaciones, congreso)</label></div>
+                    </div>
+                    <div class="col-12" data-solo-varios-dias hidden>
+                        <label class="form-label" for="bloqueoFechaFin">Último día</label>
+                        <input id="bloqueoFechaFin" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <div class="form-text">Se bloquea desde el primer día hasta el final del último. Máximo 14 días.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="bloqueoMotivo">Motivo (opcional)</label>
+                        <input id="bloqueoMotivo" name="Motivo" class="form-control" maxlength="150" placeholder="Por ejemplo: congreso médico" />
+                        <div class="invalid-feedback d-block" data-error-para="Motivo"></div>
+                    </div>
+                </div>
+                <input type="hidden" name="FechaHoraInicio" id="bloqueoInicio" />
+                <input type="hidden" name="FechaHoraFin" id="bloqueoFin" />
+                <div class="invalid-feedback d-block" data-error-para="FechaHoraFin"></div>
+                <p class="small mt-3 mb-0" id="bloqueoResumen" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Bloquear</button>
+            </div>
+        </form>
+    </div></div>
+</div>

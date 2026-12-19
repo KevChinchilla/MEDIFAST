@@ -1,0 +1,33 @@
+@model CitaViewModel
+@{ var modificable = Model.Estado is "Agendada" or "Reprogramada" && Model.FechaHoraInicio > DateTime.Now.AddHours(2); }
+<div class="col-lg-6 mf-item" data-estado="@Model.Estado">
+    <article class="card mf-cita-card h-100">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between gap-2">
+                <div>
+                    <span class="badge @VistaHelper.ClaseEstado(Model.Estado)"><span aria-hidden="true">@VistaHelper.IconoEstado(Model.Estado)</span> @Model.Estado</span>
+                    <h2 class="h5 mt-2 mb-0">@Model.Servicio</h2>
+                </div>
+                <div class="text-end mf-cita-fecha">
+                    <div class="fw-bold">@Model.FechaHoraInicio.ToString("dd/MM/yyyy")</div>
+                    <div class="fs-5">@Model.FechaHoraInicio.ToString("HH:mm")</div>
+                </div>
+            </div>
+            <hr />
+            <p class="mb-1"><span class="text-muted">Médico:</span> @Model.Medico</p>
+            <p class="mb-1"><span class="text-muted">Clínica:</span> @Model.Clinica</p>
+            @if (!string.IsNullOrWhiteSpace(Model.MotivoConsulta)) { <p class="text-muted small mt-2 mb-0">Motivo: @Model.MotivoConsulta</p> }
+            <div class="d-flex gap-2 mt-3 flex-wrap">
+                <a class="btn btn-outline-secondary btn-sm" asp-controller="Citas" asp-action="Detalle" asp-route-id="@Model.CitaId">Ver detalle e historial</a>
+                @if (modificable)
+                {
+                    <a class="btn btn-outline-primary btn-sm" asp-controller="Citas" asp-action="Reprogramar" asp-route-id="@Model.CitaId">Reprogramar</a>
+                    <form asp-controller="Citas" asp-action="Cancelar" asp-route-id="@Model.CitaId" method="post" class="m-0 mf-form-cancelar">
+                        <input type="hidden" name="observacion" value="" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancelar</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </article>
+</div>

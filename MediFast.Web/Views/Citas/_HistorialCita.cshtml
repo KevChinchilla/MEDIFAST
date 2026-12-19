@@ -1,0 +1,34 @@
+@model List<HistorialCitaViewModel>
+<section class="content-card" aria-labelledby="tituloHistorial">
+    <h2 id="tituloHistorial" class="h5">Historial de cambios</h2>
+    @if (!Model.Any())
+    {
+        <p class="text-muted mb-0">Sin cambios registrados.</p>
+    }
+    else
+    {
+        <ol class="mf-timeline list-unstyled mb-0">
+            @foreach (var h in Model)
+            {
+                <li class="mf-timeline-item">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <strong>
+                            @(h.EstadoAnterior is null ? "Creada" : $"{h.EstadoAnterior} → {h.EstadoNuevo}")
+                        </strong>
+                        <span class="text-muted small">@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    @if (h.FechaHoraAnterior.HasValue && h.FechaHoraNueva.HasValue && h.FechaHoraAnterior != h.FechaHoraNueva)
+                    {
+                        <div class="small">Fecha: @h.FechaHoraAnterior.Value.ToString("dd/MM/yyyy HH:mm") → <strong>@h.FechaHoraNueva.Value.ToString("dd/MM/yyyy HH:mm")</strong></div>
+                    }
+                    else if (h.EstadoAnterior is null && h.FechaHoraNueva.HasValue)
+                    {
+                        <div class="small">Para el @h.FechaHoraNueva.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(h.Observacion)) { <div class="small text-muted">Observación: @h.Observacion</div> }
+                    <div class="small text-muted">Por: @h.Usuario (@h.RolUsuario)</div>
+                </li>
+            }
+        </ol>
+    }
+</section>

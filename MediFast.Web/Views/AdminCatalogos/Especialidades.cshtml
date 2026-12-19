@@ -1,0 +1,33 @@
+@model CatalogoAdminPagina<AdminEspecialidadViewModel>
+@{ ViewData["Title"] = "Especialidades"; }
+<partial name="_EncabezadoCatalogo" model='("Especialidades", "Especialidades médicas disponibles. Un servicio con especialidad solo se agenda con médicos de esa especialidad.", "Nueva especialidad", "tablaCatalogo")' />
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaCatalogo" data-tabla-interactiva>
+        <thead><tr><th scope="col" data-ordenar="nombre">Nombre</th><th scope="col">Descripción</th><th scope="col" data-ordenar="medicos" data-tipo="numero">Médicos activos</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Registros)
+        {
+            <tr class="@(r.Activo ? "" : "mf-fila-inactiva")" data-texto="@r.Nombre @r.Descripcion" data-nombre="@r.Nombre" data-medicos="@r.MedicosActivos" data-estado="@(r.Activo ? "activo" : "inactivo")">
+                <td><strong>@r.Nombre</strong></td><td class="small">@r.Descripcion</td><td>@r.MedicosActivos</td>
+                <td><span data-badge-estado class="badge @(r.Activo ? "text-bg-success" : "text-bg-secondary")">@(r.Activo ? "Activo" : "Inactivo")</span></td>
+                <td><partial name="_AccionesFila" model='("especialidades", (int)r.EspecialidadId, r.Nombre, r.Activo, VistaHelper.Json(new { r.EspecialidadId, r.Nombre, r.Descripcion }), "Editar especialidad")' /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<div class="modal fade" id="modalCatalogo" tabindex="-1" aria-labelledby="modalCatalogoTitulo" aria-modal="true" role="dialog">
+    <div class="modal-dialog"><div class="modal-content">
+        <form id="formCatalogo" asp-action="GuardarEspecialidad" method="post" data-ajax novalidate>
+            <div class="modal-header"><h2 class="modal-title h5" id="modalCatalogoTitulo">Especialidad</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" data-error-general hidden role="alert" tabindex="-1"></div>
+                <input type="hidden" name="EspecialidadId" value="0" data-campo-id />
+                <div class="mb-3"><label class="form-label mf-requerido" for="espNombre">Nombre</label><input id="espNombre" name="Nombre" class="form-control" required minlength="2" maxlength="80" /><div class="invalid-feedback d-block" data-error-para="Nombre"></div></div>
+                <div class="mb-3"><label class="form-label" for="espDescripcion">Descripción</label><textarea id="espDescripcion" name="Descripcion" class="form-control" rows="3" maxlength="300"></textarea><div class="invalid-feedback d-block" data-error-para="Descripcion"></div></div>
+            </div>
+            <partial name="_PieModal" />
+        </form>
+    </div></div>
+</div>
+@section Scripts { <script src="~/js/admin.js" asp-append-version="true"></script> }

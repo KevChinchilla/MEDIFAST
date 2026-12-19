@@ -1,0 +1,46 @@
+@model CatalogoAdminPagina<AdminHorarioViewModel>
+@{ ViewData["Title"] = "Horarios"; }
+<partial name="_EncabezadoCatalogo" model='("Horarios de atención", "Franjas semanales por médico y clínica. No pueden traslaparse con otra franja del mismo médico, aunque sea en otra clínica.", "Nueva franja", "tablaCatalogo")' />
+<div class="d-flex gap-2 flex-wrap mb-3">
+    <label class="visually-hidden" for="filtroMedicoHorario">Filtrar por médico</label>
+    <select id="filtroMedicoHorario" class="form-select w-auto" data-tabla-filtro="#tablaCatalogo" data-columna="medico"><option value="">Todos los médicos</option>@foreach (var m in Model.Medicos){<option>@m.NombreCompleto</option>}</select>
+    <label class="visually-hidden" for="filtroClinicaHorario">Filtrar por clínica</label>
+    <select id="filtroClinicaHorario" class="form-select w-auto" data-tabla-filtro="#tablaCatalogo" data-columna="clinica"><option value="">Todas las clínicas</option>@foreach (var c in Model.Clinicas){<option>@c.Nombre</option>}</select>
+</div>
+<div class="table-responsive content-card p-0">
+    <table class="table table-hover align-middle mb-0" id="tablaCatalogo" data-tabla-interactiva data-por-pagina="15">
+        <thead><tr><th scope="col" data-ordenar="medico">Médico</th><th scope="col">Clínica</th><th scope="col" data-ordenar="dia" data-tipo="numero">Día</th><th scope="col">Horario</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Registros)
+        {
+            var dia = AdminHorarioViewModel.NombreDia(r.DiaSemana);
+            var franja = r.HoraInicio.ToString(@"hh\:mm") + "–" + r.HoraFin.ToString(@"hh\:mm");
+            <tr class="@(r.Activo ? "" : "mf-fila-inactiva")" data-texto="@r.Medico @r.Clinica @dia" data-medico="@r.Medico" data-clinica="@r.Clinica" data-dia="@r.DiaSemana" data-estado="@(r.Activo ? "activo" : "inactivo")">
+                <td><strong>@r.Medico</strong></td><td>@r.Clinica</td><td>@dia</td><td>@franja</td>
+                <td><span data-badge-estado class="badge @(r.Activo ? "text-bg-success" : "text-bg-secondary")">@(r.Activo ? "Activo" : "Inactivo")</span></td>
+                <td><partial name="_AccionesFila" model='("horarios", r.HorarioId, r.Medico + " · " + dia + " " + franja, r.Activo, VistaHelper.Json(new { r.HorarioId, r.MedicoId, r.ClinicaId, r.DiaSemana, HoraInicio = r.HoraInicio.ToString("hh\\:mm"), HoraFin = r.HoraFin.ToString("hh\\:mm") }), "Editar franja")' /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<div class="modal fade" id="modalCatalogo" tabindex="-1" aria-labelledby="modalCatalogoTitulo" aria-modal="true" role="dialog">
+    <div class="modal-dialog"><div class="modal-content">
+        <form id="formCatalogo" asp-action="GuardarHorario" method="post" data-ajax novalidate>
+            <div class="modal-header"><h2 class="modal-title h5" id="modalCatalogoTitulo">Franja de atención</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" data-error-general hidden role="alert" tabindex="-1"></div>
+                <input type="hidden" name="HorarioId" value="0" data-campo-id />
+                <div class="mb-3"><label class="form-label mf-requerido" for="horMedico">Médico</label><select id="horMedico" name="MedicoId" class="form-select" required><option value="">Seleccione</option>@foreach (var m in Model.Medicos.Where(m => m.Activo)){<option value="@m.MedicoId">@m.NombreCompleto · @m.Especialidad</option>}</select><div class="invalid-feedback d-block" data-error-para="MedicoId"></div></div>
+                <div class="mb-3"><label class="form-label mf-requerido" for="horClinica">Clínica</label><select id="horClinica" name="ClinicaId" class="form-select" required><option value="">Seleccione</option>@foreach (var c in Model.Clinicas.Where(c => c.Activo)){<option value="@c.ClinicaId">@c.Nombre</option>}</select><div class="invalid-feedback d-block" data-error-para="ClinicaId"></div></div>
+                <div class="mb-3"><label class="form-label mf-requerido" for="horDia">Día</label><select id="horDia" name="DiaSemana" class="form-select" required><option value="">Seleccione</option>@for (byte d = 1; d <= 7; d++){<option value="@d">@AdminHorarioViewModel.NombreDia(d)</option>}</select><div class="invalid-feedback d-block" data-error-para="DiaSemana"></div></div>
+                <div class="row g-3">
+                    <div class="col-6"><label class="form-label mf-requerido" for="horInicio">Hora de inicio</label><input id="horInicio" name="HoraInicio" type="time" class="form-control" required step="300" value="08:00" /><div class="invalid-feedback d-block" data-error-para="HoraInicio"></div></div>
+                    <div class="col-6"><label class="form-label mf-requerido" for="horFin">Hora de fin</label><input id="horFin" name="HoraFin" type="time" class="form-control" required step="300" value="16:00" /><div class="invalid-feedback d-block" data-error-para="HoraFin"></div></div>
+                </div>
+            </div>
+            <partial name="_PieModal" />
+        </form>
+    </div></div>
+</div>
+@section Scripts { <script src="~/js/admin.js" asp-append-version="true"></script> }

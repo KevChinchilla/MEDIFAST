@@ -1,0 +1,47 @@
+@model CitaDetalleViewModel
+@{ ViewData["Title"] = $"Cita #{Model.CitaId}"; }
+<nav aria-label="Ruta de navegación"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Mis citas</a></li><li class="breadcrumb-item active" aria-current="page">Cita #@Model.CitaId</li></ol></nav>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                <div>
+                    <span class="badge @VistaHelper.ClaseEstado(Model.Estado) mb-2"><span aria-hidden="true">@VistaHelper.IconoEstado(Model.Estado)</span> @Model.Estado</span>
+                    <h1 class="h3 mb-0">@Model.Servicio</h1>
+                </div>
+                <div class="d-flex gap-2 d-print-none">
+                    @if (Model.EsActiva) { <a class="btn btn-outline-primary btn-sm" asp-action="DescargarCalendario" asp-route-id="@Model.CitaId">📅 Agregar a mi calendario</a> }
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">Imprimir</button>
+                </div>
+            </div>
+            <dl class="row mt-4 mb-0 mf-detalle">
+                <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@VistaHelper.FechaLarga(Model.FechaHoraInicio)</dd>
+                <dt class="col-sm-4">Hora</dt><dd class="col-sm-8">@Model.FechaHoraInicio.ToString("HH:mm") a @Model.FechaHoraFin.ToString("HH:mm")</dd>
+                <dt class="col-sm-4">Médico</dt><dd class="col-sm-8">@Model.Medico</dd>
+                <dt class="col-sm-4">Clínica</dt><dd class="col-sm-8">@Model.Clinica</dd>
+                <dt class="col-sm-4">Dirección</dt><dd class="col-sm-8">@(Model.DireccionClinica ?? "No indicada")</dd>
+                <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">@(Model.TelefonoClinica ?? "No indicado")</dd>
+                <dt class="col-sm-4">Motivo</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.MotivoConsulta) ? "No indicado" : Model.MotivoConsulta)</dd>
+            </dl>
+            <div class="d-flex gap-2 flex-wrap mt-4 d-print-none">
+                @if (Model.PacientePuedeModificar)
+                {
+                    <a class="btn btn-primary" asp-action="Reprogramar" asp-route-id="@Model.CitaId">Reprogramar</a>
+                    <form asp-action="Cancelar" asp-route-id="@Model.CitaId" method="post" class="m-0 mf-form-cancelar">
+                        <input type="hidden" name="observacion" value="" />
+                        <button type="submit" class="btn btn-outline-danger">Cancelar cita</button>
+                    </form>
+                }
+                else if (Model.EsActiva)
+                {
+                    <div class="alert alert-warning mb-0" role="status">Las citas solo pueden cambiarse o cancelarse hasta 2 horas antes. Si necesita ayuda, comuníquese con la clínica.</div>
+                }
+                <a class="btn btn-outline-secondary" asp-action="Index">Volver a Mis citas</a>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <partial name="_HistorialCita" model="Model.Historial" />
+    </div>
+</div>
+@section Scripts { <script src="~/js/citas.js" asp-append-version="true"></script> }

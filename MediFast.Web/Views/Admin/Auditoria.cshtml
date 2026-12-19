@@ -1,0 +1,53 @@
+@model AuditoriaViewModel
+@{ ViewData["Title"] = "Auditoría"; }
+<div class="mb-4"><span class="eyebrow">Administración</span><h1>Auditoría</h1><p class="text-muted mb-0">Últimas 100 notificaciones por correo y últimos 100 errores registrados por el Middleware.</p></div>
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#panelNotificaciones" type="button" role="tab" aria-controls="panelNotificaciones" aria-selected="true">Notificaciones <span class="badge text-bg-secondary">@Model.Notificaciones.Count</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#panelErrores" type="button" role="tab" aria-controls="panelErrores" aria-selected="false">Errores <span class="badge text-bg-secondary">@Model.Errores.Count</span></button></li>
+</ul>
+<div class="tab-content">
+    <section class="tab-pane fade show active" id="panelNotificaciones" role="tabpanel" tabindex="0">
+        <div class="d-flex gap-2 flex-wrap mb-2">
+            <input type="search" class="form-control w-auto" placeholder="Buscar correo o tipo" aria-label="Buscar notificación" data-tabla-buscar="#tablaNotificaciones" />
+            <select class="form-select w-auto" aria-label="Filtrar por estado" data-tabla-filtro="#tablaNotificaciones" data-columna="estado"><option value="">Todos los estados</option><option>Enviada</option><option>Fallida</option><option>Pendiente</option></select>
+            <span class="small text-muted align-self-center" data-tabla-info="#tablaNotificaciones"></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-exportar-csv="#tablaNotificaciones" data-archivo="notificaciones">⬇ Exportar CSV</button>
+        </div>
+        <div class="table-responsive content-card p-0">
+            <table class="table table-sm align-middle mb-0" id="tablaNotificaciones" data-tabla-interactiva data-por-pagina="15">
+                <thead><tr><th scope="col">#</th><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Destino</th><th scope="col">Estado</th><th scope="col">Intentos</th><th scope="col">Detalle</th></tr></thead>
+                <tbody>
+                @foreach (var n in Model.Notificaciones)
+                {
+                    <tr data-texto="@n.Tipo @n.CorreoDestino @n.Asunto" data-estado="@n.Estado">
+                        <td>@n.NotificacionId</td><td>@n.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</td><td>@n.Tipo @if (n.CitaId.HasValue) { <span class="small text-muted">(cita #@n.CitaId)</span> }</td>
+                        <td>@n.CorreoDestino</td>
+                        <td><span class="badge @(n.Estado == "Enviada" ? "text-bg-success" : n.Estado == "Fallida" ? "text-bg-danger" : "text-bg-secondary")">@n.Estado</span></td>
+                        <td>@n.Intentos</td><td class="small text-muted">@n.DetalleError</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="tab-pane fade" id="panelErrores" role="tabpanel" tabindex="0">
+        <div class="d-flex gap-2 flex-wrap mb-2">
+            <input type="search" class="form-control w-auto" placeholder="Buscar código, ruta o mensaje" aria-label="Buscar error" data-tabla-buscar="#tablaErrores" />
+            <span class="small text-muted align-self-center" data-tabla-info="#tablaErrores"></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-exportar-csv="#tablaErrores" data-archivo="errores">⬇ Exportar CSV</button>
+        </div>
+        <div class="table-responsive content-card p-0">
+            <table class="table table-sm align-middle mb-0" id="tablaErrores" data-tabla-interactiva data-por-pagina="15">
+                <thead><tr><th scope="col">Fecha (UTC)</th><th scope="col">Código de correlación</th><th scope="col">Ruta</th><th scope="col">Tipo</th><th scope="col">Mensaje</th></tr></thead>
+                <tbody>
+                @foreach (var e in Model.Errores)
+                {
+                    <tr data-texto="@e.CorrelacionId @e.Ruta @e.TipoExcepcion @e.Mensaje">
+                        <td>@e.FechaHoraUtc.ToString("dd/MM/yyyy HH:mm:ss")</td><td><code>@e.CorrelacionId</code></td><td>@e.MetodoHttp @e.Ruta</td><td class="small">@e.TipoExcepcion</td><td class="small">@e.Mensaje</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
